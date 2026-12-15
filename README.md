@@ -7,6 +7,10 @@ explicit human disposition.
 > **Synthetic demo only.** This project is not validated for production,
 > safety, metrology, or shop-floor release decisions.
 
+[Open the integrated FreeCAD workflow · 한국어 안내](https://github.com/dooosp/freecad-automation/blob/HEAD/docs/vision-inspection.ko.md)
+
+검사 사진에서 차이가 난 위치를 설계 정보와 연결하고, 검토자가 판정과 이유를 기록하는 합성 이미지 데모입니다.
+
 ## Why this project is different
 
 Most anomaly demos stop at a heatmap. Manufacturing Vision Studio preserves the
