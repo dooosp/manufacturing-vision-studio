@@ -38,6 +38,7 @@ export interface AnalysisResult {
   threshold: number;
   verdict: "normal" | "anomaly" | "indeterminate" | "abstained";
   mask?: ImageArtifact;
+  registered_url?: string;
   mask_url?: string;
   feature_mappings: FeatureMapping[];
   created_at: string;

@@ -53,6 +53,19 @@ class Registration:
 
 
 @dataclass(frozen=True, slots=True)
+class AlignedRegistration:
+    dx: float
+    dy: float
+    mean_absolute_error: float
+    angle_deg: float
+    scale: float
+    alignment_method: str
+    inlier_ratio: float
+    correlation: float
+    overlap_ratio: float
+
+
+@dataclass(frozen=True, slots=True)
 class FeatureScore:
     feature_id: str
     anomaly_pixels: int
@@ -75,7 +88,7 @@ class InspectionResult:
     anomaly_score: float
     anomaly_pixels: int
     total_pixels: int
-    registration: Registration
+    registration: Registration | AlignedRegistration
     mask_bytes: bytes
     mask_sha256: str
     registered_bytes: bytes
@@ -281,7 +294,9 @@ def _validate_feature_regions(regions: FeatureRegions) -> None:
             raise UnsafeInputError("Feature bounds must be normalized", code="SCHEMA_INVALID")
 
 
-def _map_features(mask: np.ndarray, regions: FeatureRegions) -> tuple[FeatureScore, ...]:
+def _map_features(
+    mask: np.ndarray, regions: FeatureRegions, valid: np.ndarray | None = None
+) -> tuple[FeatureScore, ...]:
     height, width = mask.shape
     results: list[FeatureScore] = []
     for feature_id in sorted(regions):
@@ -292,13 +307,13 @@ def _map_features(mask: np.ndarray, regions: FeatureRegions) -> tuple[FeatureSco
         bottom = max(top + 1, min(height, round(y1 * height)))
         region = mask[top:bottom, left:right]
         anomaly_pixels = int(np.count_nonzero(region))
-        region_pixels = int(region.size)
+        region_pixels = int(region.size if valid is None else valid[top:bottom, left:right].sum())
         results.append(
             FeatureScore(
                 feature_id=feature_id,
                 anomaly_pixels=anomaly_pixels,
                 region_pixels=region_pixels,
-                anomaly_fraction=round(anomaly_pixels / region_pixels, 8),
+                anomaly_fraction=round(anomaly_pixels / region_pixels, 8) if region_pixels else 0.0,
             )
         )
     return tuple(results)
@@ -306,3 +321,81 @@ def _map_features(mask: np.ndarray, regions: FeatureRegions) -> tuple[FeatureSco
 
 def _encode_png(array: np.ndarray, *, mode: str) -> bytes:
     return encode_png(Image.fromarray(array, mode=mode), mode=mode)
+
+
+@dataclass(frozen=True, slots=True)
+class AlignedConfig:
+    seed: int = 173
+    min_inliers: int = 8
+    min_inlier_ratio: float = 0.32
+    min_correlation: float = 0.80
+    min_overlap: float = 0.65
+    max_angle: float = 30
+    max_scale_delta: float = 0.12
+    noise_factor: float = 5.0
+    min_residual: float = 12.0
+    min_area: int = 8
+    # Demo image decision on valid pixels, independent of the adaptive pixel cutoff.
+    image_threshold: float = 0.001
+
+    @property
+    def config_hash(self) -> str:
+        return canonical_json_hash(asdict(self))
+
+
+class AlignedPhotometricAnomalyModel:
+    interface_version = DeterministicDifferenceModel.interface_version
+    pipeline_id = "aligned-photometric-anomaly"
+    pipeline_version = "2.0.0"
+    model_name = "aligned-photometric-anomaly"
+    model_version = "2.0.0"
+
+    def __init__(self, config: AlignedConfig | None = None) -> None:
+        self.config = config or AlignedConfig()
+
+    def inspect(
+        self,
+        reference: IngestedImage,
+        inspection: IngestedImage,
+        *,
+        feature_regions: FeatureRegions | None = None,
+    ) -> InspectionResult:
+        from .alignment import measure
+
+        regions = DEFAULT_FEATURE_REGIONS if feature_regions is None else feature_regions
+        _validate_feature_regions(regions)
+        result = measure(reference.as_array(), inspection.as_array(), self.config)
+        mask = result.mask
+        total = int(result.valid.sum())
+        count = int(mask.sum())
+        scores = _map_features(mask, regions, result.valid)
+        candidates = [s for s in scores if s.anomaly_pixels]
+        top = min(
+            candidates,
+            key=lambda s: (-s.anomaly_fraction, -s.anomaly_pixels, s.feature_id),
+            default=None,
+        )
+        encoded = _encode_png(mask.astype(np.uint8) * 255, mode="L")
+        registered = _encode_png(result.registered, mode="RGB")
+        return InspectionResult(
+            interface_version=self.interface_version,
+            pipeline_id=self.pipeline_id,
+            pipeline_version=self.pipeline_version,
+            model_name=self.model_name,
+            model_version=self.model_version,
+            config_hash=self.config.config_hash,
+            reference_sha256=reference.original_sha256,
+            inspection_sha256=inspection.original_sha256,
+            reference_pixel_sha256=reference.pixel_sha256,
+            inspection_pixel_sha256=inspection.pixel_sha256,
+            anomaly_score=round(count / total, 8),
+            anomaly_pixels=count,
+            total_pixels=total,
+            registration=result.registration,
+            mask_bytes=encoded,
+            mask_sha256=sha256_bytes(encoded),
+            registered_bytes=registered,
+            registered_sha256=sha256_bytes(registered),
+            feature_scores=scores,
+            dominant_feature=top.feature_id if top else None,
+        )

@@ -162,6 +162,34 @@ by CC BY-NC-SA 4.0 and is treated as a separate non-commercial benchmark.
 Read [data and licensing](docs/data/data-and-licensing.md) before using an
 external dataset.
 
+## Choosing an inspection model
+
+New cases default to the original v1 inspection. Choose **Run aligned inspection (v2)**
+before the first analysis to register rotation, translation and small scale changes.
+The API accepts `pipeline_id` set to `aligned-photometric-anomaly` on the analyze
+request. The first completed analysis fixes the model for the case. An uncertain
+alignment stops the batch for review. With the overlay enabled, v2 shows the
+registered inspection. Switch it off to see the original.
+
+The v2 demo flags a mask covering at least 0.1% of the valid overlap. This demo
+threshold has no field calibration. For a separate, paired benchmark, read
+[the data policy](THIRD_PARTY_DATA.md) and run `uv run mvs-mvtec eval --help`.
+Use the acknowledgement flag only after accepting the applicable terms.
+
+```bash
+uv run mvs-mvtec eval "$DATA" --categories metal_nut screw grid \
+  --acknowledge-noncommercial-license --check-only
+uv run mvs-mvtec eval "$DATA" --categories metal_nut screw grid \
+  --acknowledge-noncommercial-license --output "$OUT/paired.json"
+```
+
+Both directories must be external. Use an existing output directory and a new
+filename. The evaluator selects a reference and calibrates on unique train/good
+images. It scores test images by the mean of the largest 0.1% of valid residuals.
+Compare common decisions alongside coverage, per-class abstentions and review
+rates. The cost scenarios exclude manual review costs. A fully deferred category
+therefore has zero automatic cost and 100% review. Keep results local pending review.
+
 ## Readiness language
 
 - `DEMO_READY` means the bounded local synthetic workflow, evaluation, tests,

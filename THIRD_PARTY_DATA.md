@@ -30,7 +30,7 @@ are maintained on the
 [MVTec AD page](https://www.mvtec.com/research-teaching/datasets/mvtec-ad).
 This summary is an engineering control, not legal advice.
 
-The optional `mvs-mvtec` adapter only inventories a path supplied by the user
+The optional `mvs-mvtec` adapter inventories or evaluates a local dataset supplied by the user
 after an explicit non-commercial-license acknowledgement. The project does
 not download the dataset. Raw images, annotations, archives, thumbnails,
 transforms, caches, and derived media must remain outside the repository and

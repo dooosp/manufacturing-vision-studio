@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
+import numpy as np
+
 from manufacturing_vision_studio.canonical import canonical_json_bytes, sha256_bytes
 from manufacturing_vision_studio.config import Settings
 from manufacturing_vision_studio.errors import (
@@ -34,6 +36,7 @@ class MVTecSample:
     image_sha256: str
     mask_relative_path: str | None
     mask_sha256: str | None
+    pixel_sha256: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +93,14 @@ class MVTecADAdapter:
         self.settings = settings or Settings.from_env()
         self.ingestor = ImageIngestor(self.settings)
 
+    def read_verified(self, relative: str, expected_sha256: str) -> np.ndarray:
+        path = self.root / relative
+        _assert_no_symlink_components(self.root, path)
+        digest, image = self.ingestor.decode_dataset_png(path, allowed_root=self.root)
+        if digest != expected_sha256:
+            raise EvidenceError("Dataset changed after inventory", code="HASH_MISMATCH")
+        return image
+
     def scan(
         self,
         category: str,
@@ -104,6 +115,10 @@ class MVTecADAdapter:
         if not 1 <= max_samples <= 10_000:
             raise UnsafeInputError("MVTec sample limit is invalid", code="SCHEMA_INVALID")
         split_root = _safe_existing_directory(self.root, PurePosixPath(category) / split)
+        if any(path.is_symlink() for path in split_root.iterdir()) or any(
+            path.is_symlink() for path in split_root.glob("*/*.png")
+        ):
+            raise UnsafeInputError("Dataset symlinks are unsafe", code="SCHEMA_INVALID")
         candidates = sorted(
             path for path in split_root.glob("*/*.png") if path.is_file() and not path.is_symlink()
         )
@@ -118,7 +133,7 @@ class MVTecADAdapter:
         for image_path in candidates:
             _assert_no_symlink_components(self.root, image_path)
             relative = image_path.relative_to(self.root).as_posix()
-            ingested = self.ingestor.ingest_path(image_path, allowed_root=self.root)
+            digest, pixels = self.ingestor.decode_dataset_png(image_path, allowed_root=self.root)
             defect_type = image_path.parent.name
             mask_relative: str | None = None
             mask_sha256: str | None = None
@@ -136,16 +151,18 @@ class MVTecADAdapter:
                         "MVTec defect sample is missing its mask",
                         code="EVIDENCE_INCOMPLETE",
                     )
-                mask = self.ingestor.ingest_path(mask_candidate, allowed_root=self.root)
+                mask_sha256, _ = self.ingestor.decode_dataset_png(
+                    mask_candidate, allowed_root=self.root
+                )
                 mask_relative = mask_candidate.relative_to(self.root).as_posix()
-                mask_sha256 = mask.original_sha256
             samples.append(
                 MVTecSample(
                     category=category,
                     split=split,
                     defect_type=defect_type,
                     image_relative_path=relative,
-                    image_sha256=ingested.original_sha256,
+                    image_sha256=digest,
+                    pixel_sha256=sha256_bytes(pixels.tobytes()),
                     mask_relative_path=mask_relative,
                     mask_sha256=mask_sha256,
                 )

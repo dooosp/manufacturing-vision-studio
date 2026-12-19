@@ -113,10 +113,10 @@ export function App() {
     if (updated) replaceCase(updated);
   }
 
-  async function analyze() {
+  async function analyze(pipelineId?: string) {
     if (!selectedCase) return;
     const updated = await perform("analyze", () =>
-      api.analyze(caseIdentity(selectedCase), selectedCase.case_revision ?? 1),
+      api.analyze(caseIdentity(selectedCase), selectedCase.case_revision ?? 1, pipelineId),
     );
     if (updated) {
       replaceCase(updated);
@@ -186,7 +186,7 @@ export function App() {
           {error ? (
             <div className="alert alert-error" role="alert">
               <span aria-hidden="true">!</span>
-              <div><strong>{copy.safeFailure}</strong><p>{error}</p></div>
+              <div><strong>{/^\[(ALIGNMENT_FAILED|MODEL_ABSTAINED)\]/.test(error) ? copy.needsReview : copy.safeFailure}</strong><p>{error}</p></div>
               <button type="button" aria-label={copy.dismissError} onClick={() => setError(null)}>×</button>
             </div>
           ) : null}

@@ -109,6 +109,9 @@ function normalizeCase(payload: unknown): InspectionCase {
                 url: `${API_ROOT}/analyses/${encodeURIComponent(analysisId)}/mask`,
               }
             : undefined,
+          registered_url: analysisId && pipeline.pipeline_id === "aligned-photometric-anomaly"
+            ? `${API_ROOT}/analyses/${encodeURIComponent(analysisId)}/registered`
+            : undefined,
           mask_url: analysisId ? `${API_ROOT}/analyses/${encodeURIComponent(analysisId)}/mask` : undefined,
           feature_mappings: Array.isArray(completed.feature_findings)
             ? completed.feature_findings.filter(isObject).map((finding) => ({
@@ -253,10 +256,10 @@ export const api = {
     }).then(() => fetchCase(caseId));
   },
 
-  async analyze(caseId: string, caseRevision: number) {
+  async analyze(caseId: string, caseRevision: number, pipelineId?: string) {
     await request<unknown>(`/cases/${encodeURIComponent(caseId)}/analyze`, {
       method: "POST",
-      body: "{}",
+      body: JSON.stringify({ pipeline_id: pipelineId }),
       headers: revisionHeaders(caseRevision),
     });
     return fetchCase(caseId);

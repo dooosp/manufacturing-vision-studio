@@ -485,9 +485,7 @@ def test_published_v010_bundle_remains_verifiable_importable_and_exportable(
 
 
 def test_imported_evaluation_snapshot_tamper_fails_closed(tmp_path: Path) -> None:
-    release_bytes = (
-        REPOSITORY_ROOT / "docs/releases/v0.1.0/evidence-bundle.zip"
-    ).read_bytes()
+    release_bytes = (REPOSITORY_ROOT / "docs/releases/v0.1.0/evidence-bundle.zip").read_bytes()
     settings = Settings(data_dir=tmp_path / "published-release-tamper")
     registry = CaseRegistry(settings)
     service = EvidenceService(registry, settings)
@@ -564,3 +562,76 @@ def test_incomplete_case_cannot_publish_bundle(tmp_path: Path) -> None:
 
     assert exc_info.value.code == "EVIDENCE_INCOMPLETE"
     assert not any(path.is_file() for path in settings.export_dir.rglob("*"))
+
+
+def test_v2_replays_and_rejects_mixed_or_untrusted_bindings(tmp_path: Path) -> None:
+    from manufacturing_vision_studio.model import (
+        AlignedPhotometricAnomalyModel,
+        DeterministicDifferenceModel,
+    )
+    from manufacturing_vision_studio.pipelines import configuration, resolve, select
+    from manufacturing_vision_studio.synthetic import generate_demo_images
+
+    class Pretender(DeterministicDifferenceModel):
+        pass
+
+    with pytest.raises(MVSError):
+        select(Pretender())
+    v2 = AlignedPhotometricAnomalyModel()
+    for field in ("model", "pipeline", "configuration_sha256"):
+        swapped = configuration(v2)
+        swapped[field] = configuration(DeterministicDifferenceModel())[field]
+        with pytest.raises(MVSError):
+            resolve(swapped)
+
+    settings = Settings(data_dir=tmp_path / "case")
+    registry = CaseRegistry(settings)
+    registry.create_case(part_id="part", cad_revision="a", case_id="v2")
+    data = generate_demo_images()
+    for revision, method, payload in [
+        (1, registry.add_reference, data.reference),
+        (2, registry.add_inspection, data.defect),
+    ]:
+        method(
+            "v2",
+            ImageIngestor(settings).ingest_bytes(payload, filename=f"sample{revision}.png"),
+            expected_case_revision=revision,
+            source_kind="synthetic_fixture",
+            fixture_id="demo-reference" if revision == 1 else "demo-defect",
+        )
+    analysis = registry.analyze_case("v2", pipeline_id=v2.pipeline_id, expected_case_revision=3)[0]
+    assert analysis["configuration_sha256"] == v2.config.config_hash
+    assert analysis["pipeline"]["pipeline_version"] == "2.0.0"
+    assert registry.analyze_case("v2", expected_case_revision=4) == [analysis]
+    with pytest.raises(MVSError):
+        registry.analyze_case("v2", model=DeterministicDifferenceModel(), expected_case_revision=4)
+    registry.add_disposition(
+        "v2",
+        analysis_id=analysis["analysis_id"],
+        decision="needs_review",
+        reviewer_id="reviewer",
+        rationale="Synthetic inspection only",
+        reason_codes=["insufficient_evidence"],
+        expected_case_revision=4,
+    )
+    service = EvidenceService(registry, settings)
+    payload = service.export_case("v2", expected_case_revision=5).path.read_bytes()
+    assert service.verify_bundle(payload).valid
+    new = Settings(data_dir=tmp_path / "verified")
+    other = CaseRegistry(new)
+    target = EvidenceService(other, new)
+    assert target.import_bundle(payload).valid
+    assert other.get_case_document("v2") == registry.get_case_document("v2")
+    assert target.verify_bundle(target.export_case("v2", expected_case_revision=5).path).valid
+    files = read_archive(payload)
+    path = next(
+        a["path"]
+        for a in json.loads(files[MANIFEST])["artifacts"]
+        if a["role"] == "analysis_result"
+    )
+    document = json.loads(files[path])
+    document["configuration_sha256"] = DeterministicDifferenceModel().config.config_hash
+    files[path] = canonical_json_bytes(document)
+    with pytest.raises(MVSError) as error:
+        service.verify_bundle(reseal(files))
+    assert error.value.code == "HASH_MISMATCH"
