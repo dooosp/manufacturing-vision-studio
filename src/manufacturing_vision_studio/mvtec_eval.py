@@ -11,7 +11,7 @@ import cv2 as cv
 import numpy as np
 
 from .adapters import MVTEC_LICENSE_ID, MVTecADAdapter, MVTecSample, MVTecSummary
-from .alignment import measure
+from .alignment import AlignmentTrace, measure
 from .errors import UnsafeInputError
 from .model import AlignedPhotometricAnomalyModel, DeterministicDifferenceModel
 from .pipelines import Model, configuration
@@ -39,7 +39,9 @@ class Prediction:
     mask: np.ndarray
 
 
-def predict(model: Model, ref: np.ndarray, img: np.ndarray) -> Prediction:
+def predict(
+    model: Model, ref: np.ndarray, img: np.ndarray, *, trace: AlignmentTrace | None = None
+) -> Prediction:
     """Map model outputs back to original inspection pixels before scoring."""
     h, w = img.shape[:2]
     if ref.shape != img.shape:
@@ -62,7 +64,7 @@ def predict(model: Model, ref: np.ndarray, img: np.ndarray) -> Prediction:
         residual = np.max(cv.absdiff(ref, aligned), axis=2).astype(np.float32)
         mask = residual >= model.config.difference_threshold
     else:
-        m = measure(ref, img, model.config)
+        m = measure(ref, img, model.config, trace=trace)
         transform, valid, residual, mask = m.transform, m.valid, m.residual, m.mask
     values = residual[valid]
     if not values.size:

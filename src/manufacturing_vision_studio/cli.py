@@ -87,15 +87,21 @@ def _evaluate_mvtec() -> None:
     from .errors import MVSError
     from .mvtec_eval import evaluate
 
+    experimental = sys.argv[1] == "experiment"
     parser = argparse.ArgumentParser(
-        prog="mvs-mvtec eval",
-        description="Compare v1 and v2 on caller-supplied MVTec AD. No downloads.",
+        prog="mvs-mvtec experiment" if experimental else "mvs-mvtec eval",
+        description="Compare the frozen v2 baseline with the experimental pose and patch model."
+        if experimental
+        else "Compare v1 and v2 on caller-supplied MVTec AD. No downloads.",
     )
     parser.add_argument("dataset_root", type=Path)
     parser.add_argument("--categories", nargs="+", required=True)
-    parser.add_argument(
-        "--check-only", action="store_true", help="Verify inputs and masks without inference"
-    )
+    if experimental:
+        parser.add_argument("--phase", choices=["development", "regression"], required=True)
+    else:
+        parser.add_argument(
+            "--check-only", action="store_true", help="Verify inputs and masks without inference"
+        )
     parser.add_argument(
         "--output", type=Path, help="New JSON file outside the dataset and source tree"
     )
@@ -120,7 +126,12 @@ def _evaluate_mvtec() -> None:
                 or not path.parent.is_dir()
             ):
                 parser.error("Output must be a new external file in an existing directory")
-        report = evaluate(adapter, args.categories, check_only=args.check_only)
+        if experimental:
+            from .experimental.benchmark import experiment
+
+            report = experiment(adapter, args.categories, args.phase)
+        else:
+            report = evaluate(adapter, args.categories, check_only=args.check_only)
         data = json.dumps(report, allow_nan=False, indent=2)
         if path is None:
             print(data)
@@ -141,7 +152,7 @@ def _evaluate_mvtec() -> None:
 
 
 def mvtec() -> None:
-    if sys.argv[1:2] == ["eval"]:
+    if sys.argv[1:2] in (["eval"], ["experiment"]):
         _evaluate_mvtec()
         return
     parser = argparse.ArgumentParser(

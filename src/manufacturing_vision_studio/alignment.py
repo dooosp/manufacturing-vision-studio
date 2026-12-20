@@ -15,6 +15,27 @@ cv.setNumThreads(1)
 _rng_lock = Lock()
 
 
+@dataclass
+class AlignmentTrace:
+    """Optional diagnostics for one attempt. Never serialized in inspection evidence."""
+
+    reference_keypoints: int | None = None
+    input_keypoints: int | None = None
+    matches: int | None = None
+    inliers: int | None = None
+    inlier_ratio: float | None = None
+    spread_x: float | None = None
+    spread_y: float | None = None
+    orb_seed: bool | None = None
+    ecc_converged: bool | None = None
+    distortion: float | None = None
+    angle: float | None = None
+    scale: float | None = None
+    overlap: float | None = None
+    correlation: float | None = None
+    rejection: str | None = None
+
+
 @dataclass(frozen=True)
 class Measurement:
     registered: np.ndarray
@@ -29,19 +50,26 @@ def _abstain(message: str) -> UnsafeInputError:
     return UnsafeInputError(message, code="ALIGNMENT_FAILED", details={"route": "needs_review"})
 
 
-def _match(ref: np.ndarray, img: np.ndarray, cfg: AlignedConfig) -> tuple[np.ndarray | None, float]:
+def _match(
+    ref: np.ndarray, img: np.ndarray, cfg: AlignedConfig, trace: AlignmentTrace | None = None
+) -> tuple[np.ndarray | None, float]:
     # ORB and RANSAC both use OpenCV's RNG. Re-seed on every invocation.
     with _rng_lock:
         cv.setRNGSeed(cfg.seed)
         detector = cv.ORB.create(nfeatures=1800, edgeThreshold=12, fastThreshold=8)
         a, desc_a = detector.detectAndCompute(ref, None)
         b, desc_b = detector.detectAndCompute(img, None)
+        if trace is not None:
+            trace.reference_keypoints, trace.input_keypoints = len(a), len(b)
+            trace.orb_seed = False
         if desc_a is None or desc_b is None:
             return None, 0.0
         pairs = sorted(
             cv.BFMatcher(cv.NORM_HAMMING, crossCheck=True).match(desc_a, desc_b),
             key=lambda m: (m.distance, m.queryIdx, m.trainIdx),
         )
+        if trace is not None:
+            trace.matches = len(pairs)
         if len(pairs) < cfg.min_inliers:
             return None, 0.0
         src = np.asarray([a[m.queryIdx].pt for m in pairs], dtype=np.float32)
@@ -53,19 +81,26 @@ def _match(ref: np.ndarray, img: np.ndarray, cfg: AlignedConfig) -> tuple[np.nda
         return None, 0.0
     ratio = float(hits.mean())
     spread = np.ptp(src[hits.ravel() > 0], axis=0) if hits.any() else np.zeros(2)
+    if trace is not None:
+        trace.inliers, trace.inlier_ratio = int(hits.sum()), ratio
+        trace.spread_x, trace.spread_y = (float(x) for x in spread)
     if (
         hits.sum() < cfg.min_inliers
         or ratio < cfg.min_inlier_ratio
         or min(spread) < min(ref.shape) * 0.08
     ):
         return None, ratio
+    if trace is not None:
+        trace.orb_seed = True
     return affine.astype(np.float32), ratio
 
 
-def _pose(ref: np.ndarray, img: np.ndarray, cfg: AlignedConfig) -> tuple[np.ndarray, str, float]:
+def _pose(
+    ref: np.ndarray, img: np.ndarray, cfg: AlignedConfig, trace: AlignmentTrace | None = None
+) -> tuple[np.ndarray, str, float]:
     if min(ref.shape) < 48 or min(ref.std(), img.std()) < 3:
         raise _abstain("Insufficient image structure")
-    seed, ratio = _match(ref, img, cfg)
+    seed, ratio = _match(ref, img, cfg, trace)
     method = "orb-ransac"
     if seed is None:
         # ECC can recover small, highly correlated motions on low-keypoint parts.
@@ -96,12 +131,18 @@ def _pose(ref: np.ndarray, img: np.ndarray, cfg: AlignedConfig) -> tuple[np.ndar
             5,
         )
     except cv.error:
+        if trace is not None:
+            trace.ecc_converged = False
         if method == "ecc":
             raise _abstain("No stable geometric alignment") from None
         return seed, method, ratio
     a = (warped[0, 0] + warped[1, 1]) / 2
     b = (warped[0, 1] - warped[1, 0]) / 2
     linear = np.array([[a, b], [-b, a]], dtype=np.float32)
+    if trace is not None:
+        trace.ecc_converged = True
+        if np.isfinite(warped).all():
+            trace.distortion = float(np.max(np.abs(linear - warped[:, :2])))
     if not np.isfinite(warped).all() or np.max(np.abs(linear - warped[:, :2])) > 0.035:
         raise _abstain("Affine distortion exceeds similarity model")
     center = np.asarray(small[0].shape[::-1], dtype=np.float32) / 2
@@ -137,15 +178,34 @@ def _photometry(ref: np.ndarray, img: np.ndarray, valid: np.ndarray) -> np.ndarr
     )
 
 
-def measure(reference: np.ndarray, inspection: np.ndarray, cfg: AlignedConfig) -> Measurement:
+def measure(
+    reference: np.ndarray,
+    inspection: np.ndarray,
+    cfg: AlignedConfig,
+    *,
+    trace: AlignmentTrace | None = None,
+) -> Measurement:
+    try:
+        return _measure(reference, inspection, cfg, trace)
+    except UnsafeInputError as exc:
+        if trace is not None:
+            trace.rejection = exc.message
+        raise
+
+
+def _measure(
+    reference: np.ndarray, inspection: np.ndarray, cfg: AlignedConfig, trace: AlignmentTrace | None
+) -> Measurement:
     if reference.shape != inspection.shape:
         raise UnsafeInputError("Image sizes differ", code="IMAGE_DIMENSION_MISMATCH")
     h, w = reference.shape[:2]
     ref = cv.cvtColor(reference, cv.COLOR_RGB2GRAY)
     img = cv.cvtColor(inspection, cv.COLOR_RGB2GRAY)
-    m, method, ratio = _pose(ref, img, cfg)
+    m, method, ratio = _pose(ref, img, cfg, trace)
     scale = hypot(m[0, 0], m[0, 1])
     angle = degrees(atan2(m[0, 1], m[0, 0]))
+    if trace is not None:
+        trace.angle, trace.scale = angle, scale
     if abs(angle) > cfg.max_angle or abs(scale - 1) > cfg.max_scale_delta:
         raise _abstain("Rotation or scale is out of range")
     flags = cv.INTER_LINEAR | cv.WARP_INVERSE_MAP
@@ -153,6 +213,8 @@ def measure(reference: np.ndarray, inspection: np.ndarray, cfg: AlignedConfig) -
     valid = cv.warpAffine(np.ones((h, w), np.uint8) * 255, m, (w, h), flags=flags) == 255
     valid = cv.erode(valid.astype(np.uint8), np.ones((7, 7), np.uint8), borderValue=0) > 0
     overlap = float(valid.mean())
+    if trace is not None:
+        trace.overlap = overlap
     if overlap < cfg.min_overlap:
         raise _abstain("Not enough shared area")
     r = ref.astype(np.float32)
@@ -162,6 +224,8 @@ def measure(reference: np.ndarray, inspection: np.ndarray, cfg: AlignedConfig) -
     if min(a.std(), b.std()) < 3:
         raise _abstain("No shared texture")
     corr = float(np.corrcoef(a, b)[0, 1])
+    if trace is not None and np.isfinite(corr):
+        trace.correlation = corr
     if not np.isfinite(corr) or corr < max(cfg.min_correlation, 0.90 if method == "ecc" else 0):
         raise _abstain("Low post-registration correlation")
     norm = _photometry(r, y, valid)
