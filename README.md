@@ -197,6 +197,41 @@ Compare common decisions alongside coverage, per-class abstentions and review
 rates. The cost scenarios exclude manual review costs. A fully deferred category
 therefore has zero automatic cost and 100% review. Keep results local pending review.
 
+## Optional registration experiment
+
+The local `mvs-mvtec experiment` command compares the v2 baseline and
+`pose-patch-anomaly` 2.1.0. This experiment needs a category and a pool of
+normal images. The case API and evidence verifier keep their existing v1/v2
+allowlist. No photographs or learned parameters are checked in.
+
+Use a caller-provided external MVTec AD dataset only after accepting
+[the non-commercial terms](THIRD_PARTY_DATA.md). Both output files must be
+new paths outside the repository and the dataset.
+
+```sh
+uv run --frozen mvs-mvtec experiment "$DATA" --categories metal_nut screw grid \
+  --phase development --output "$OUT/development.json" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --categories metal_nut screw grid \
+  --phase regression --output "$OUT/regression.json" --acknowledge-noncommercial-license
+```
+
+- Split pixel-unique training images in file-hash order at 40% and 70%.
+  Fit normal patch statistics on the reference pool. Rank six representative
+  views by geometry and try up to three. An uncertain orientation goes to review.
+  Grid inspection uses the spacing of repeated cells and local phase correction.
+- Development crosses single and multiple references with both registration
+  methods. Compare **score coverage** to assess registration. The proposed arms
+  also change the residual map, so detection differences reflect both changes.
+  The two-fold provisional thresholds and generated scratch controls are diagnostic.
+- Freeze the candidate before regression. Calibrate from the final normal partition.
+  Require at least 40 usable scores per category for the candidate. The baseline
+  retains its original calibration protocol. Both models evaluate the same test
+  images. Review missing scores and uncalibrated decisions separately.
+- Inspect the transition counts and missed defects for previously decided and
+  newly accepted images. A low automatic cost can hide high review volume.
+  This test set was used previously. A fresh held-out dataset is needed for
+  generalization claims.
+
 ## Readiness language
 
 - `DEMO_READY` means the bounded local synthetic workflow, evaluation, tests,
