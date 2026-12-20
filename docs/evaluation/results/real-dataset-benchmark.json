@@ -1,0 +1,801 @@
+{
+  "mode": "evaluation",
+  "scope": "Caller-supplied MVTec AD layout. Local use only. Publication requires review.",
+  "categories": [
+    {
+      "category": "metal_nut",
+      "train_sha256": "be5eaf5d3d1c44971e6f93a9bb945aeb4d458aff2a157aef807005b73b33d4b2",
+      "test_sha256": "2155b4b010097846b9e85c2d53a70530f8e27861e42f106a34f8f2bac50695f5",
+      "reference_sha256": "004f21bbd96b3119492c432ea1c688198bfccb27f99ad3cbc4168f905e3b8883",
+      "train_good": 220,
+      "calibration_size": 20,
+      "requested": 115,
+      "test_normal": 22,
+      "test_defects": 93,
+      "v1": {
+        "pipeline": {
+          "pipeline_id": "registered-difference",
+          "pipeline_version": "1.0.0"
+        },
+        "model": {
+          "model_id": "registered-absolute-difference",
+          "model_version": "1.0.0",
+          "model_artifact_sha256": "fb11440ef8cf47e64e17f5f41d50993bab1a386d9ed465f5ac5d49eae26925f8"
+        },
+        "configuration_sha256": "0a6d7cdf32feeed5aa54b16018af5519adb4a2fa9188f86c259969b88b5129b8",
+        "decided": {
+          "images": 115,
+          "positive_images": 93,
+          "negative_images": 22,
+          "image": {
+            "auroc": 0.3142717497556207,
+            "fpr_at_95_tpr": 1.0
+          },
+          "pixel": {
+            "auroc": 0.7469251833509957,
+            "fpr_at_95_tpr": 0.47998663761224214,
+            "f1": 0.31682577438878223,
+            "tp": 3728413,
+            "fp": 13205092,
+            "fn": 2874128,
+            "valid_fraction": 0.9948140905057675,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "decision_rate": 1.0,
+        "abstentions": 0,
+        "abstained_normal": 0,
+        "abstained_defects": 0,
+        "processing_errors": 0,
+        "errors_normal": 0,
+        "errors_defects": 0,
+        "errors_by_type": {},
+        "abstained_by_type": {},
+        "common_decisions": {
+          "images": 14,
+          "positive_images": 11,
+          "negative_images": 3,
+          "image": {
+            "auroc": 0.36363636363636365,
+            "fpr_at_95_tpr": 1.0
+          },
+          "pixel": {
+            "auroc": 0.7449627795335861,
+            "fpr_at_95_tpr": 0.5195771359464387,
+            "f1": 0.09900212157573922,
+            "tp": 76483,
+            "fp": 1301761,
+            "fn": 90351,
+            "valid_fraction": 0.9201408163265307,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "calibration_decisions": 20,
+        "latency_ms": {
+          "mean": 30.684542777421683,
+          "median": 30.646000057458878,
+          "p95": 31.672620587050915
+        },
+        "cost_scenarios": {
+          "10": {
+            "threshold": 228.12443161010742,
+            "fp": 2,
+            "fn": 93,
+            "missed_by_type": {
+              "bent": 25,
+              "color": 22,
+              "flip": 23,
+              "scratch": 23
+            },
+            "false_alerts_by_type": {
+              "good": 2
+            },
+            "automatic_cost_per_request": 8.104347826086956,
+            "needs_review": 0,
+            "needs_review_rate": 0.0
+          },
+          "100": {
+            "threshold": 222.46167755126953,
+            "fp": 2,
+            "fn": 93,
+            "missed_by_type": {
+              "bent": 25,
+              "color": 22,
+              "flip": 23,
+              "scratch": 23
+            },
+            "false_alerts_by_type": {
+              "good": 2
+            },
+            "automatic_cost_per_request": 80.88695652173914,
+            "needs_review": 0,
+            "needs_review_rate": 0.0
+          }
+        }
+      },
+      "v2": {
+        "pipeline": {
+          "pipeline_id": "aligned-photometric-anomaly",
+          "pipeline_version": "2.0.0"
+        },
+        "model": {
+          "model_id": "aligned-photometric-anomaly",
+          "model_version": "2.0.0",
+          "model_artifact_sha256": "c73a0b9ee8b133fdb13d0ea66574c7ec69d9a3a99d21f92a1a423e8ab5f0c5d1"
+        },
+        "configuration_sha256": "176c21c916e4d79a2d105f88408d8251815cf989c7c4c65e843b9bcf02405184",
+        "decided": {
+          "images": 14,
+          "positive_images": 11,
+          "negative_images": 3,
+          "image": {
+            "auroc": 0.8787878787878788,
+            "fpr_at_95_tpr": 1.0
+          },
+          "pixel": {
+            "auroc": 0.7986635075020881,
+            "fpr_at_95_tpr": 0.5098761028770479,
+            "f1": 0.1418025585667361,
+            "tp": 55927,
+            "fp": 566040,
+            "fn": 110907,
+            "valid_fraction": 0.9202008746355685,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "decision_rate": 0.12173913043478261,
+        "abstentions": 101,
+        "abstained_normal": 19,
+        "abstained_defects": 82,
+        "processing_errors": 0,
+        "errors_normal": 0,
+        "errors_defects": 0,
+        "errors_by_type": {},
+        "abstained_by_type": {
+          "bent": 22,
+          "color": 19,
+          "flip": 23,
+          "good": 19,
+          "scratch": 18
+        },
+        "common_decisions": {
+          "images": 14,
+          "positive_images": 11,
+          "negative_images": 3,
+          "image": {
+            "auroc": 0.8787878787878788,
+            "fpr_at_95_tpr": 1.0
+          },
+          "pixel": {
+            "auroc": 0.7986502994581841,
+            "fpr_at_95_tpr": 0.5099102863767165,
+            "f1": 0.1418025585667361,
+            "tp": 55927,
+            "fp": 566040,
+            "fn": 110907,
+            "valid_fraction": 0.9201408163265307,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "calibration_decisions": 4,
+        "latency_ms": {
+          "mean": 241.11296991696176,
+          "median": 271.4113330002874,
+          "p95": 310.73791696690023
+        },
+        "cost_scenarios": {
+          "10": {
+            "threshold": 66.38271789550781,
+            "fp": 1,
+            "fn": 2,
+            "missed_by_type": {
+              "scratch": 2
+            },
+            "false_alerts_by_type": {
+              "good": 1
+            },
+            "automatic_cost_per_request": 0.1826086956521739,
+            "needs_review": 101,
+            "needs_review_rate": 0.8782608695652174
+          },
+          "100": {
+            "threshold": 66.33365020751953,
+            "fp": 1,
+            "fn": 2,
+            "missed_by_type": {
+              "scratch": 2
+            },
+            "false_alerts_by_type": {
+              "good": 1
+            },
+            "automatic_cost_per_request": 1.7478260869565216,
+            "needs_review": 101,
+            "needs_review_rate": 0.8782608695652174
+          }
+        }
+      }
+    },
+    {
+      "category": "screw",
+      "train_sha256": "2b1378cdb5f86872c9f7d565f9829114275511189a1b6db69ff057502f089559",
+      "test_sha256": "0311ce46062e28dcb2649dfe906e49c60691fe4f54b1c2dbd14b1d50b8107361",
+      "reference_sha256": "00ff25448b60d4e49be2a5ee191a38e2a632fa9fb4088d46fa506866dfbbe0cc",
+      "train_good": 320,
+      "calibration_size": 20,
+      "requested": 160,
+      "test_normal": 41,
+      "test_defects": 119,
+      "v1": {
+        "pipeline": {
+          "pipeline_id": "registered-difference",
+          "pipeline_version": "1.0.0"
+        },
+        "model": {
+          "model_id": "registered-absolute-difference",
+          "model_version": "1.0.0",
+          "model_artifact_sha256": "fb11440ef8cf47e64e17f5f41d50993bab1a386d9ed465f5ac5d49eae26925f8"
+        },
+        "configuration_sha256": "0a6d7cdf32feeed5aa54b16018af5519adb4a2fa9188f86c259969b88b5129b8",
+        "decided": {
+          "images": 160,
+          "positive_images": 119,
+          "negative_images": 41,
+          "image": {
+            "auroc": 0.3912687026029924,
+            "fpr_at_95_tpr": 0.926829268292683
+          },
+          "pixel": {
+            "auroc": 0.7749893207407268,
+            "fpr_at_95_tpr": 0.712281885219665,
+            "f1": 0.013797922648635613,
+            "tp": 295118,
+            "fp": 42063435,
+            "fn": 123493,
+            "valid_fraction": 0.9915126502513886,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "decision_rate": 1.0,
+        "abstentions": 0,
+        "abstained_normal": 0,
+        "abstained_defects": 0,
+        "processing_errors": 0,
+        "errors_normal": 0,
+        "errors_defects": 0,
+        "errors_by_type": {},
+        "abstained_by_type": {},
+        "common_decisions": {
+          "images": 18,
+          "positive_images": 14,
+          "negative_images": 4,
+          "image": {
+            "auroc": 0.48214285714285715,
+            "fpr_at_95_tpr": 1.0
+          },
+          "pixel": {
+            "auroc": 0.8154016075427463,
+            "fpr_at_95_tpr": 0.7246253697320028,
+            "f1": 0.021562729839757225,
+            "tp": 30461,
+            "fp": 2750051,
+            "fn": 14365,
+            "valid_fraction": 0.854712274339464,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "calibration_decisions": 20,
+        "latency_ms": {
+          "mean": 62.05504713288974,
+          "median": 61.761896358802915,
+          "p95": 64.5936458138749
+        },
+        "cost_scenarios": {
+          "10": {
+            "threshold": 159.78094024658202,
+            "fp": 10,
+            "fn": 109,
+            "missed_by_type": {
+              "manipulated_front": 20,
+              "scratch_head": 24,
+              "scratch_neck": 23,
+              "thread_side": 21,
+              "thread_top": 21
+            },
+            "false_alerts_by_type": {
+              "good": 10
+            },
+            "automatic_cost_per_request": 6.875,
+            "needs_review": 0,
+            "needs_review_rate": 0.0
+          },
+          "100": {
+            "threshold": 158.4823760986328,
+            "fp": 16,
+            "fn": 93,
+            "missed_by_type": {
+              "manipulated_front": 18,
+              "scratch_head": 18,
+              "scratch_neck": 21,
+              "thread_side": 18,
+              "thread_top": 18
+            },
+            "false_alerts_by_type": {
+              "good": 16
+            },
+            "automatic_cost_per_request": 58.225,
+            "needs_review": 0,
+            "needs_review_rate": 0.0
+          }
+        }
+      },
+      "v2": {
+        "pipeline": {
+          "pipeline_id": "aligned-photometric-anomaly",
+          "pipeline_version": "2.0.0"
+        },
+        "model": {
+          "model_id": "aligned-photometric-anomaly",
+          "model_version": "2.0.0",
+          "model_artifact_sha256": "c73a0b9ee8b133fdb13d0ea66574c7ec69d9a3a99d21f92a1a423e8ab5f0c5d1"
+        },
+        "configuration_sha256": "176c21c916e4d79a2d105f88408d8251815cf989c7c4c65e843b9bcf02405184",
+        "decided": {
+          "images": 18,
+          "positive_images": 14,
+          "negative_images": 4,
+          "image": {
+            "auroc": 0.9107142857142857,
+            "fpr_at_95_tpr": 0.25
+          },
+          "pixel": {
+            "auroc": 0.932117076657615,
+            "fpr_at_95_tpr": 0.37639029032506355,
+            "f1": 0.09112157152641134,
+            "tp": 29337,
+            "fp": 569746,
+            "fn": 15489,
+            "valid_fraction": 0.8566203117370605,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "decision_rate": 0.1125,
+        "abstentions": 142,
+        "abstained_normal": 37,
+        "abstained_defects": 105,
+        "processing_errors": 0,
+        "errors_normal": 0,
+        "errors_defects": 0,
+        "errors_by_type": {},
+        "abstained_by_type": {
+          "good": 37,
+          "manipulated_front": 20,
+          "scratch_head": 21,
+          "scratch_neck": 21,
+          "thread_side": 21,
+          "thread_top": 22
+        },
+        "common_decisions": {
+          "images": 18,
+          "positive_images": 14,
+          "negative_images": 4,
+          "image": {
+            "auroc": 0.9107142857142857,
+            "fpr_at_95_tpr": 0.25
+          },
+          "pixel": {
+            "auroc": 0.932044994081075,
+            "fpr_at_95_tpr": 0.3766347027921604,
+            "f1": 0.09112157152641134,
+            "tp": 29337,
+            "fp": 569746,
+            "fn": 15489,
+            "valid_fraction": 0.854712274339464,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "calibration_decisions": 4,
+        "latency_ms": {
+          "mean": 288.4477541942033,
+          "median": 297.9507294949144,
+          "p95": 357.94211847241957
+        },
+        "cost_scenarios": {
+          "10": {
+            "threshold": 65.83069343566893,
+            "fp": 0,
+            "fn": 12,
+            "missed_by_type": {
+              "manipulated_front": 4,
+              "scratch_head": 2,
+              "scratch_neck": 3,
+              "thread_side": 2,
+              "thread_top": 1
+            },
+            "false_alerts_by_type": {},
+            "automatic_cost_per_request": 0.75,
+            "needs_review": 142,
+            "needs_review_rate": 0.8875
+          },
+          "100": {
+            "threshold": 62.84681930541993,
+            "fp": 0,
+            "fn": 11,
+            "missed_by_type": {
+              "manipulated_front": 4,
+              "scratch_head": 2,
+              "scratch_neck": 2,
+              "thread_side": 2,
+              "thread_top": 1
+            },
+            "false_alerts_by_type": {},
+            "automatic_cost_per_request": 6.875,
+            "needs_review": 142,
+            "needs_review_rate": 0.8875
+          }
+        }
+      }
+    },
+    {
+      "category": "grid",
+      "train_sha256": "f9ab2e8bce05ffd5b720b14bb57517940d18852c4b45e970c4d781ec47fa1010",
+      "test_sha256": "eae08d6ea1477f58fa37685a0461c1fb96b4466dce32a9337caf685a6eed6e9f",
+      "reference_sha256": "0115cb3d38814184268e8e1a15f595afd4054ac2c1f542973e0eea0870137ed2",
+      "train_good": 264,
+      "calibration_size": 20,
+      "requested": 78,
+      "test_normal": 21,
+      "test_defects": 57,
+      "v1": {
+        "pipeline": {
+          "pipeline_id": "registered-difference",
+          "pipeline_version": "1.0.0"
+        },
+        "model": {
+          "model_id": "registered-absolute-difference",
+          "model_version": "1.0.0",
+          "model_artifact_sha256": "fb11440ef8cf47e64e17f5f41d50993bab1a386d9ed465f5ac5d49eae26925f8"
+        },
+        "configuration_sha256": "0a6d7cdf32feeed5aa54b16018af5519adb4a2fa9188f86c259969b88b5129b8",
+        "decided": {
+          "images": 78,
+          "positive_images": 57,
+          "negative_images": 21,
+          "image": {
+            "auroc": 0.6432748538011696,
+            "fpr_at_95_tpr": 0.9047619047619048
+          },
+          "pixel": {
+            "auroc": 0.5595480381269817,
+            "fpr_at_95_tpr": 0.9362133966045079,
+            "f1": 0.015999891544603816,
+            "tp": 346979,
+            "fp": 42463275,
+            "fn": 215436,
+            "valid_fraction": 0.9822133993491148,
+            "excluded_defect_pixels": 2529
+          }
+        },
+        "decision_rate": 1.0,
+        "abstentions": 0,
+        "abstained_normal": 0,
+        "abstained_defects": 0,
+        "processing_errors": 0,
+        "errors_normal": 0,
+        "errors_defects": 0,
+        "errors_by_type": {},
+        "abstained_by_type": {},
+        "common_decisions": {
+          "images": 1,
+          "positive_images": 1,
+          "negative_images": 0,
+          "image": {
+            "auroc": null,
+            "fpr_at_95_tpr": null,
+            "reason": "both classes required"
+          },
+          "pixel": {
+            "auroc": 0.49688022320265296,
+            "fpr_at_95_tpr": 0.9391276470582133,
+            "f1": 0.024591685226429103,
+            "tp": 7685,
+            "fp": 605356,
+            "fn": 4282,
+            "valid_fraction": 0.9306144714355469,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "calibration_decisions": 20,
+        "latency_ms": {
+          "mean": 62.789902741758105,
+          "median": 62.434833496809006,
+          "p95": 66.34697046829388
+        },
+        "cost_scenarios": {
+          "10": {
+            "threshold": 156.71671447753906,
+            "fp": 0,
+            "fn": 55,
+            "missed_by_type": {
+              "bent": 12,
+              "broken": 12,
+              "glue": 9,
+              "metal_contamination": 11,
+              "thread": 11
+            },
+            "false_alerts_by_type": {},
+            "automatic_cost_per_request": 7.051282051282051,
+            "needs_review": 0,
+            "needs_review_rate": 0.0
+          },
+          "100": {
+            "threshold": 150.03619995117188,
+            "fp": 1,
+            "fn": 50,
+            "missed_by_type": {
+              "bent": 10,
+              "broken": 10,
+              "glue": 9,
+              "metal_contamination": 10,
+              "thread": 11
+            },
+            "false_alerts_by_type": {
+              "good": 1
+            },
+            "automatic_cost_per_request": 64.11538461538461,
+            "needs_review": 0,
+            "needs_review_rate": 0.0
+          }
+        }
+      },
+      "v2": {
+        "pipeline": {
+          "pipeline_id": "aligned-photometric-anomaly",
+          "pipeline_version": "2.0.0"
+        },
+        "model": {
+          "model_id": "aligned-photometric-anomaly",
+          "model_version": "2.0.0",
+          "model_artifact_sha256": "c73a0b9ee8b133fdb13d0ea66574c7ec69d9a3a99d21f92a1a423e8ab5f0c5d1"
+        },
+        "configuration_sha256": "176c21c916e4d79a2d105f88408d8251815cf989c7c4c65e843b9bcf02405184",
+        "decided": {
+          "images": 1,
+          "positive_images": 1,
+          "negative_images": 0,
+          "image": {
+            "auroc": null,
+            "fpr_at_95_tpr": null,
+            "reason": "both classes required"
+          },
+          "pixel": {
+            "auroc": 0.7899894188055238,
+            "fpr_at_95_tpr": 0.8468770138227251,
+            "f1": 0.3737559896793218,
+            "tp": 3042,
+            "fp": 1269,
+            "fn": 8925,
+            "valid_fraction": 0.9393024444580078,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "decision_rate": 0.01282051282051282,
+        "abstentions": 77,
+        "abstained_normal": 21,
+        "abstained_defects": 56,
+        "processing_errors": 0,
+        "errors_normal": 0,
+        "errors_defects": 0,
+        "errors_by_type": {},
+        "abstained_by_type": {
+          "bent": 11,
+          "broken": 12,
+          "glue": 11,
+          "good": 21,
+          "metal_contamination": 11,
+          "thread": 11
+        },
+        "common_decisions": {
+          "images": 1,
+          "positive_images": 1,
+          "negative_images": 0,
+          "image": {
+            "auroc": null,
+            "fpr_at_95_tpr": null,
+            "reason": "both classes required"
+          },
+          "pixel": {
+            "auroc": 0.7897659705283313,
+            "fpr_at_95_tpr": 0.8473512039698999,
+            "f1": 0.3737559896793218,
+            "tp": 3042,
+            "fp": 1269,
+            "fn": 8925,
+            "valid_fraction": 0.9306144714355469,
+            "excluded_defect_pixels": 0
+          }
+        },
+        "calibration_decisions": 0,
+        "latency_ms": {
+          "mean": 124.83251330036765,
+          "median": 60.914812493138015,
+          "p95": 324.16594818932936
+        },
+        "cost_scenarios": {
+          "10": {
+            "threshold": null,
+            "needs_review": 78,
+            "needs_review_rate": 1.0,
+            "automatic_cost_per_request": 0.0,
+            "fn": 0,
+            "fp": 0,
+            "reason": "no usable normal calibration"
+          },
+          "100": {
+            "threshold": null,
+            "needs_review": 78,
+            "needs_review_rate": 1.0,
+            "automatic_cost_per_request": 0.0,
+            "fn": 0,
+            "fp": 0,
+            "reason": "no usable normal calibration"
+          }
+        }
+      }
+    }
+  ],
+  "license": "CC-BY-NC-SA-4.0",
+  "opencv": "4.14.0",
+  "opencv_threads": 14,
+  "numpy": "2.4.6",
+  "protocol": {
+    "split": "Train/good by file hash, unique pixels. First reference, next 20 calibration.",
+    "input": "Native RGB. v1 max channel difference. v2 normalized grayscale and gradient.",
+    "aggregation": "Macro requires all categories. Pooled ROC ranks raw scores jointly.",
+    "score": "Mean of highest 0.1% valid residuals. Larger indicates anomaly.",
+    "pixels": "Input frame. Shared pixels for pairs. ROC bins 1/128. Native F1 masks.",
+    "latency": "All test predictions after calibration, excluding disk, decoding and scoring.",
+    "cost": "FP=1. FN=10 or 100. Normal q95 or q90 respectively. Review cost excluded.",
+    "coverage": "Review on error, abstention or missing threshold. ROC uses scored images.",
+    "comparison": "Common images use each model's own score. Pixel metrics use shared area.",
+    "undefined": "Null for missing classes, empty support or missing calibration."
+  },
+  "macro": {
+    "v1": {
+      "image_auroc": 0.4496051020532608,
+      "pixel_auroc": 0.6938208474062346,
+      "pixel_f1": 0.11554119619400721,
+      "fpr95": 0.9438637243515292
+    },
+    "v2": {
+      "image_auroc": null,
+      "pixel_auroc": 0.8402566676550757,
+      "pixel_f1": 0.20222670659082306,
+      "fpr95": null
+    }
+  },
+  "pooled": {
+    "requested": 353,
+    "v1": {
+      "decided": {
+        "images": 353,
+        "positive_images": 269,
+        "negative_images": 84,
+        "image": {
+          "auroc": 0.5112409275978049,
+          "fpr_at_95_tpr": 0.9404761904761905
+        },
+        "pixel": {
+          "auroc": 0.6801531631913139,
+          "fpr_at_95_tpr": 0.6740403510601407,
+          "f1": 0.07969138853324957,
+          "tp": 4370510,
+          "fp": 97731802,
+          "fn": 3213057,
+          "valid_fraction": 0.9896345241333652,
+          "excluded_defect_pixels": 2529
+        }
+      },
+      "common_decisions": {
+        "images": 33,
+        "positive_images": 26,
+        "negative_images": 7,
+        "image": {
+          "auroc": 0.4340659340659341,
+          "fpr_at_95_tpr": 1.0
+        },
+        "pixel": {
+          "auroc": 0.7567998487676242,
+          "fpr_at_95_tpr": 0.6122220180248643,
+          "f1": 0.04589360182438968,
+          "tp": 114629,
+          "fp": 4657168,
+          "fn": 108998,
+          "valid_fraction": 0.8744423316570427,
+          "excluded_defect_pixels": 0
+        }
+      },
+      "decision_rate": 1.0,
+      "abstentions": 0,
+      "abstained_defects": 0,
+      "processing_errors": 0,
+      "errors_defects": 0,
+      "cost_scenarios": {
+        "10": {
+          "fp": 12,
+          "fn": 257,
+          "automatic_cost_per_request": 7.314447592067989,
+          "needs_review": 0,
+          "needs_review_rate": 0.0
+        },
+        "100": {
+          "fp": 19,
+          "fn": 236,
+          "automatic_cost_per_request": 66.90934844192634,
+          "needs_review": 0,
+          "needs_review_rate": 0.0
+        }
+      }
+    },
+    "v2": {
+      "decided": {
+        "images": 33,
+        "positive_images": 26,
+        "negative_images": 7,
+        "image": {
+          "auroc": 0.7582417582417582,
+          "fpr_at_95_tpr": 0.5714285714285714
+        },
+        "pixel": {
+          "auroc": 0.8873504779040642,
+          "fpr_at_95_tpr": 0.41505025718903943,
+          "f1": 0.12188644764483902,
+          "tp": 88306,
+          "fp": 1137055,
+          "fn": 135321,
+          "valid_fraction": 0.8761424808266037,
+          "excluded_defect_pixels": 0
+        }
+      },
+      "common_decisions": {
+        "images": 33,
+        "positive_images": 26,
+        "negative_images": 7,
+        "image": {
+          "auroc": 0.7582417582417582,
+          "fpr_at_95_tpr": 0.5714285714285714
+        },
+        "pixel": {
+          "auroc": 0.8872784953223741,
+          "fpr_at_95_tpr": 0.4151454143129185,
+          "f1": 0.12188644764483902,
+          "tp": 88306,
+          "fp": 1137055,
+          "fn": 135321,
+          "valid_fraction": 0.8744423316570427,
+          "excluded_defect_pixels": 0
+        }
+      },
+      "decision_rate": 0.09348441926345609,
+      "abstentions": 320,
+      "abstained_defects": 243,
+      "processing_errors": 0,
+      "errors_defects": 0,
+      "cost_scenarios": {
+        "10": {
+          "fp": 1,
+          "fn": 14,
+          "automatic_cost_per_request": 0.39943342776203966,
+          "needs_review": 321,
+          "needs_review_rate": 0.9093484419263456
+        },
+        "100": {
+          "fp": 1,
+          "fn": 13,
+          "automatic_cost_per_request": 3.685552407932011,
+          "needs_review": 321,
+          "needs_review_rate": 0.9093484419263456
+        }
+      }
+    }
+  }
+}

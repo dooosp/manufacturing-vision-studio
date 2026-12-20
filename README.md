@@ -162,6 +162,13 @@ by CC BY-NC-SA 4.0 and is treated as a separate non-commercial benchmark.
 Read [data and licensing](docs/data/data-and-licensing.md) before using an
 external dataset.
 
+## Does registration work on unpaired photographs?
+
+In a [paired benchmark of 353 MVTec AD test images](docs/evaluation/results/real-dataset-benchmark.md),
+v2 automatically decided 32 images and sent 321 to review. The benchmark
+reports rank metrics on scorable images, calibration failures and missed defects
+separately. It also includes the controlled synthetic tests.
+
 ## Choosing an inspection model
 
 New cases default to the original v1 inspection. Choose **Run aligned inspection (v2)**
