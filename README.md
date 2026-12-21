@@ -13,11 +13,12 @@ explicit human disposition.
 
 ## When is a visual inspection reliable enough to automate?
 
-In a [comparison of 353 MVTec AD photographs](docs/evaluation/results/vision-comparison.json),
-v2.1 increased automatic coverage from 32 to 334 images. v2.2 kept that
-coverage and detected **44 of 119 defective screws**, up from 3. It missed
-every head and neck scratch at the primary threshold. I kept the new model
-in the [offline experiment](#screw-inspection-experiment).
+On the same [353 MVTec AD images](docs/evaluation/results/vision-scratches.json),
+v2.2 and v2.3 each made 334 automatic decisions. Checking surface streaks
+and brightness recovered 32 head and neck scratches. Screw detections rose
+from **44 to 76 of 119** with one false alarm in 41 good screws. Both
+versions flagged 19 good screws when I darkened the images by 10%.
+The [scratch study](#head-and-neck-scratches) remains an offline experiment.
 
 ## How the demo records evidence
 
@@ -282,6 +283,78 @@ Software GmbH, [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec
 under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 Bergmann, Fauser, Sattlegger and Steger, CVPR 2019. No third-party images
 are bundled.
+
+## Head and neck scratches
+
+On this reused benchmark v2.2 missed all 49 scratches. Its anomaly mask
+overlapped the annotated region in every case. The final image score
+averaged the top 0.1% of supported residuals across the whole part.
+Even the highest head and neck scores (3.234 and 3.541) stayed below
+the normal q95 cutoff of 3.594. The lower q90 caught 24 scratches but
+raised false alarms from one to three in 41 good screws.
+
+I kept that q95 rule and added a second check on the aligned head and neck.
+It compares local brightness and directional gradient reversals with
+normal metal at the same location. It pools the eight strongest patches
+per region, then applies a single threshold to their normalized maximum.
+New alerts must exceed the largest score on the clean development,
+perturbed development and normal calibration controls.
+
+| Primary operating point | v2.2 | v2.3 |
+| --- | ---: | ---: |
+| Head scratches detected / 24 | 0 | 17 |
+| Neck scratches detected / 25 | 0 | 15 |
+| Thread and tip defects detected / 70 | 44 | 44 |
+| Total detected / 119 | 44 | 76 |
+| Misses / 119 | 75 | 43 |
+| False alarms / 41 | 1 | 1 |
+| Image AUROC on 160 screws | 0.9393 | 0.9664 |
+| Automatic decisions across all three categories / 353 | 334 | 334 |
+
+All 32 additional hits had a peak inside the annotated scratch. The
+same 19 images went to review. Across the three categories, detections
+rose from 129 to 161 of 269 defects with three false alarms. The primary
+comparison uses the same 41 good screws. One false alarm in 41 leaves
+substantial uncertainty about the rate on new parts.
+
+The reference, development and calibration splits contained 128, 96
+and 96 normal screws. Development grouped each source with its two
+simulated abrasions and one nuisance view. The combined check localized
+115 of 192 simulations with two false alerts on clean views and two on
+nuisance views under four-fold evaluation. This is an engineering
+regression after inspecting earlier test failures. It is not a blind
+estimate of performance on unseen data.
+
+### Lighting sensitivity
+
+Multiplying the original pixel intensities by 0.9 raised false alarms to
+19 of 41 in both versions. The extra check added none of these alarms.
+I then tested a separate background correction using the median of four
+corner patches. The 128 normal reference images set the target at 203
+and the acceptance range at 190 to 220 on the 8-bit scale. Correction
+preserved all original decisions. On darkened images it reduced false
+alarms from 19 to 0 and changed detections from 68 to 73. On images
+brightened by 10% it lost 13 detections (87 to 74). This post hoc check
+is only in the stress script. It is excluded from the main comparison.
+Repeated views reuse the original labels. They cannot increase the
+independent sample count. The synthetic demo and case workflow are unchanged.
+
+[Aggregate results and limitations](docs/evaluation/results/vision-scratches.json)
+use [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad),
+© 2019 MVTec Software GmbH, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Bergmann et al., CVPR 2019. See the [data policy](THIRD_PARTY_DATA.md).
+Only run these commands after accepting the applicable terms. Set DATA
+to an external local copy and OUT to a separate external directory.
+Use new filenames for each run.
+
+```sh
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.3 --phase development \
+  --categories screw --output "$OUT/dev23.json" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.3 --phase regression \
+  --categories screw metal_nut grid --output "$OUT/regression23.json" \
+  --acknowledge-noncommercial-license
+uv run --frozen python scripts/scratch_stress.py "$DATA" --acknowledge-noncommercial-license
+```
 
 ## Readiness language
 
