@@ -37,6 +37,17 @@ transforms, caches, and derived media must remain outside the repository and
 outside release assets. Public metrics or screenshots based on MVTec require a
 separate license and attribution review.
 
+## External M2 camera experiment
+
+The offline M2 BODY experiment reads an external copy of Prastio and
+Indrawan (2026), [M2 screw defect detection dataset, V2](https://doi.org/10.17632/2y6mcsyrpy.2),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The upright
+camera and separate supervised baseline have image labels only.
+Processing includes feature extraction, simulated illumination and focus
+changes, training on the publisher's Train partition, and reporting aggregate
+counts. Do not commit photos, derivatives, sample paths or fitted models.
+This optional study does not affect the synthetic demo or CI.
+
 ## Contribution and release controls
 
 Before committing or publishing an artifact, verify all of the following:

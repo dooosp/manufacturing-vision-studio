@@ -13,13 +13,14 @@ explicit human disposition.
 
 ## When is a visual inspection reliable enough to automate?
 
-On the same [353 MVTec AD images](docs/evaluation/results/vision-thread.json),
-v2.4 and v2.5 each made 334 automatic decisions. Detections rose from
-**28 to 38 of 46 thread defects**, with one false alarm among 41 good
-screws. A single proposed point landed inside the damage on **29 of 46**
-images, up from 18. I refined the location rule after inspecting mistakes.
-The [thread study](#thread-detection-and-localization) runs offline on
-a reused benchmark and needs independent validation.
+On the same [353 MVTec AD images](docs/evaluation/results/vision-relief.json),
+v2.5 and v2.6 both made 334 automatic decisions. I checked missing
+thread material and fading groove contrast. Detections rose from
+**38 to 43 of 46** damaged threads. A single proposed point was
+inside the annotation in **38 cases**, up from 29. Both versions
+flagged the same one of 41 good screws. I revised the location rule
+on this benchmark. A different camera exposed the limits of direct
+transfer in the [offline study](#relief-and-camera-transfer).
 
 ## How the demo records evidence
 
@@ -585,6 +586,142 @@ uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.5 --phase regression
 uv run --frozen python scripts/thread_stress.py "$DATA" --workers 4 \
   --acknowledge-noncommercial-license
 ```
+
+## Relief and camera transfer
+
+A thread can be damaged across consecutive turns. On the original
+46 MVTec AD thread defects, v2.5 missed eight and pointed outside the
+annotation on another nine. I checked each failure in the original
+camera coordinates.
+
+### Why the detector missed or misplaced damage
+
+All eight misses had a partial mask response. Together those masks
+covered only 8.46% of the annotated pixels. Scores ranged from 2.212
+to 3.837 against an additional alert threshold of 3.9985. The strongest
+thread response lay inside the annotation on four of eight. Lowering
+the threshold alone would still point elsewhere in the other four.
+
+Seven misplaced alerts inherited an earlier location. Two came from
+the new v2.5 thread evidence. Three were within six pixels of the mark.
+Five were more than half a pitch away. Peak responses can favor the
+boundary of worn metal, a neighboring turn or a different part of the
+shaft. The counts describe errors. They cannot prove how each mark
+was produced.
+
+### Comparing local material and groove contrast
+
+1. Align the normal references using the v2.5 phase estimate. Use the
+   mean and dispersion of the twelve matched surfaces. Subtract broad
+   changes in brightness along each row.
+2. Measure missing material near the outer crests and the loss of the
+   expected dark groove on the face. Four folds grouped by source
+   compared seven combinations on 96 development screws. The selected
+   pair detected 185 of 192 simulated defects and localized 177, with
+   ten false alarms in 1,149 scored control views. Three controls were
+   unscorable. The selection score counted each location twice, added
+   detections and subtracted five per false alarm.
+3. Calibrate the additional alarm using the largest development
+   controls and previously clear normal calibration views. Retain
+   previous alarms and reviews. Five of 96 original calibration images
+   already caused false alarms and remain in the accounting.
+4. Propose one point near the local peak by weighting nearby evidence.
+   Protect an existing point within half a pitch or with at least half
+   of the candidate's strength in its neighborhood. A relocation also
+   requires the v2.5 thread signal to exceed its localization threshold.
+
+The first exploratory replay added four alerts, fixed five wrong points
+and lost one correct point. I added the half-pitch guard and checked for
+consistent evidence on neighboring turns after inspecting those errors.
+Those changes are post hoc. The following comparison reuses this benchmark.
+
+| Paired image outcomes | v2.5 | v2.6 |
+| --- | ---: | ---: |
+| Side detections and correct points / 23 | 19 and 14 | 21 and 18 |
+| Top detections and correct points / 23 | 19 and 15 | 22 and 20 |
+| Thread detections / 46 | 38 | 43 |
+| Alert and one point in the annotation / 46 | 29 | 38 |
+| Correct point among thread alerts | 29/38 | 38/43 |
+| Thread mask F1 on the 46 damaged images | 0.410 | 0.473 |
+| Screw detections / 119 | 106 | 111 |
+| False alarms / 41 normal screws | 1 | 1 |
+| Automatic decisions / 353 across three categories | 334 | 334 |
+
+Five of eight misses became alerts and three of those were on target.
+Six of nine misplaced points were corrected. Three misses and five
+off-target alerts remain. On this machine, screw inference p95 rose
+from 192.0 to 221.9 ms in the paired run, excluding training, decoding
+and scoring against annotations.
+
+### Focus and illumination
+
+The original and 17 prior transformations retained automatic decisions
+on all 160 screws per condition. No new false alarm occurred. Every prior
+detection and correct point was retained within its matched condition. Detections rose to 42–44 of 46 thread
+defects and correct points to 36–39. All these views share the same
+underlying images.
+
+Six additional simulations exposed a limit. With Gaussian blur at
+sigma 0.8 or 1.6 pixels, including a dimmed 1.6-pixel case, both
+versions deferred all 160 images for insufficient focus. The false
+alarm rate among automatic normals is undefined there. A five-pixel
+horizontal blur deferred 28. In a finer follow-up sweep, sigma 0.55
+kept all 160 decisions and sigma 0.65 kept 159. The original focus
+threshold of 2.5 was unchanged. The added vignetting and noise probes
+retained all 160 decisions.
+
+### A different camera and screw profile
+
+The [M2 BODY photographs](https://data.mendeley.com/datasets/2y6mcsyrpy/2)
+show upright screws in a 1024 by 1280 frame. Both MVTec models routed
+all 1,000 native test photographs to review at the square-input check.
+No direct transfer accuracy can be claimed.
+
+I evaluated a separate supervised baseline on the publisher's original
+split. A 160-tree forest uses shaft contours, pitch consistency and
+central gradient directions. Of 2,000 training images, 1,600 fit the
+model and 400 set a strict vote cutoff of 0.60. Pixel hashes found no
+exact overlap with the test set. Physical part identities were unavailable.
+
+| M2 split | Detected / defective | False alerts / good | Reviews |
+| --- | ---: | ---: | ---: |
+| Calibration | 173/200 | 2/200 | 0 |
+| Test | 295/500 | 24/500 | 1 |
+
+The one review was defective. Another 204 defects passed undetected.
+The test false alarm rate rose to 4.8% from 1% on calibration. Six
+simulations on these test images gave 264–326 detections and 10–26 false
+alarms. There are no pixel-level labels for this study. Its results are
+kept separate from MVTec AD.
+
+### Reproduce the offline experiments
+
+[Aggregate results](docs/evaluation/results/vision-relief.json) include
+all conditions, denominators, sources and limits. See the
+[data policy](THIRD_PARTY_DATA.md). Use separately acquired local files.
+Set DATA to the MVTec AD root, BODY to the M2 BODY directory and OUT
+to an external output directory with unused filenames.
+
+```sh
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.6 --phase development \
+  --categories screw --output "$OUT/dev26.json" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.6 --phase regression \
+  --categories screw metal_nut grid --output "$OUT/reg26.json" \
+  --acknowledge-noncommercial-license
+uv run --frozen python scripts/relief_stress.py "$DATA" --workers 4 \
+  --acknowledge-noncommercial-license
+uv run --frozen python scripts/relief_followup.py "$DATA" \
+  --acknowledge-noncommercial-license
+uv run --frozen python scripts/m2_body_study.py "$BODY" --extra
+```
+
+[MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad)
+© 2019 MVTec Software GmbH, Bergmann et al., CVPR 2019,
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Prastio and Indrawan (2026), [M2 screw defect detection dataset, V2](https://doi.org/10.17632/2y6mcsyrpy.2),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Changes consist of local processing, simulated perturbations and
+aggregate reporting. Neither dataset is bundled.
 
 ## Readiness language
 

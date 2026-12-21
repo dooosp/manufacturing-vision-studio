@@ -99,9 +99,9 @@ def _evaluate_mvtec() -> None:
     if experimental:
         parser.add_argument(
             "--candidate",
-            choices=["v2.1", "v2.2", "v2.3", "v2.4", "v2.5"],
+            choices=["v2.1", "v2.2", "v2.3", "v2.4", "v2.5", "v2.6"],
             default="v2.1",
-            help="Compare each version to its predecessor, including v2.5 thread checks",
+            help="Compare each version to its predecessor, including v2.6 relief checks",
         )
         parser.add_argument("--phase", choices=["development", "regression"], required=True)
     else:
@@ -135,7 +135,11 @@ def _evaluate_mvtec() -> None:
         if experimental:
             from .experimental.benchmark import experiment
 
-            if args.candidate == "v2.5":
+            if args.candidate == "v2.6":
+                from .experimental.relief_study import study as relief_study
+
+                report = relief_study(adapter, args.categories, args.phase)
+            elif args.candidate == "v2.5":
                 from .experimental.thread_study import study as thread_study
 
                 report = thread_study(adapter, args.categories, args.phase)

@@ -232,9 +232,15 @@ def _measure(
     smooth = [cv.bilateralFilter(cv.medianBlur(x, 3), 5, 24, 2) for x in (r, norm)]
 
     def gradient(x: np.ndarray) -> np.ndarray:
-        return (
-            np.asarray(cv.magnitude(cv.Sobel(x, cv.CV_32F, 1, 0), cv.Sobel(x, cv.CV_32F, 0, 1))) / 4
-        )
+        # Some optimized magnitude kernels round their scalar prefix differently
+        # from the vector body. Give both passes the same destination alignment,
+        # independent of allocations made by tracing or another inspection.
+        gx = cv.Sobel(x, cv.CV_32F, 1, 0)
+        gy = cv.Sobel(x, cv.CV_32F, 0, 1)
+        storage = np.empty(x.size + 15, dtype=np.float32)
+        start = (-storage.ctypes.data % 64) // storage.itemsize
+        output = storage[start : start + x.size].reshape(x.shape)
+        return np.asarray(cv.magnitude(gx, gy, output)) / 4
 
     grad = gradient(smooth[0])
     # Suppress interpolation halos on existing edges while keeping newly added lines.

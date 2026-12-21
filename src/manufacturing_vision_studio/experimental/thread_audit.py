@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 
+from ..mvtec_eval import Prediction
 from .metrics import fraction
 from .thread_detector import Comparison, Point, maximum
 
@@ -34,9 +35,27 @@ class PointAudit:
     after_distance: list[float] = field(default_factory=list)
 
     def add(self, result: Comparison, truth: np.ndarray) -> None:
+        old = result.old_point
+        if old is not None:
+            c = self.counts
+            c["context_peak_only"] += int(located(result.before.peak, truth))
+            base = result.before.outcome.prediction
+            if base is not None:
+                c["residual_peak_only"] += int(located(maximum(base.residual), truth))
+        self.compare(
+            old, result.point, result.before.outcome.prediction, result.after.prediction, truth
+        )
+
+    def compare(
+        self,
+        old: Point | None,
+        new: Point | None,
+        before: Prediction | None,
+        after: Prediction | None,
+        truth: np.ndarray,
+    ) -> None:
         c = self.counts
         c["defects"] += 1
-        old, new = result.old_point, result.point
         a, b = located(old, truth), located(new, truth)
         c["old_alerts"] += int(old is not None)
         c["alerts"] += int(new is not None)
@@ -49,15 +68,11 @@ class PointAudit:
         c["misplaced_fixed"] += int(old is not None and not a and b)
         if old is not None:
             self.before_distance.append(distance(old, truth))
-            c["context_peak_only"] += int(located(result.before.peak, truth))
-            base = result.before.outcome.prediction
-            if base is not None:
-                c["residual_peak_only"] += int(located(maximum(base.residual), truth))
         if new is not None:
             self.after_distance.append(distance(new, truth))
         for tag, pred in (
-            ("old", result.before.outcome.prediction),
-            ("new", result.after.prediction),
+            ("old", before),
+            ("new", after),
         ):
             if pred is None:
                 c[tag + "_fn"] += int(truth.sum())
@@ -66,12 +81,12 @@ class PointAudit:
                 c[tag + "_fp"] += int((~truth & pred.mask).sum())
                 c[tag + "_fn"] += int((truth & ~pred.mask).sum())
 
-    def summary(self) -> dict[str, Any]:
+    def summary(self, versions: tuple[str, str] = ("v2.4", "v2.5")) -> dict[str, Any]:
         c = self.counts
         out: dict[str, Any] = {"counts": dict(c)}
         for tag, ver, hit, found, errors in (
-            ("old", "v2.4", "old_alerts", "old_located", self.before_distance),
-            ("new", "v2.5", "alerts", "located", self.after_distance),
+            ("old", versions[0], "old_alerts", "old_located", self.before_distance),
+            ("new", versions[1], "alerts", "located", self.after_distance),
         ):
             tp = c[tag + "_tp"]
             out[ver] = {
