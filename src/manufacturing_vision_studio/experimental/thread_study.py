@@ -47,14 +47,15 @@ def study(adapter: MVTecADAdapter, categories: list[str], phase: str) -> dict[st
         )
     cfg = V21.config
     settings = {
-        "protocol": "thread-phase-2.5.0",
+        "protocol": "thread-phase-2.5.1",
         "baseline": "screw-context-2.4.1",
         "geometry": asdict(cfg),
         "arm": SELECTED,
         "period_px": CYCLE,
         "step": STEP,
+        "position_scope": "Post hoc after the first localization regression.",
         "primary": "Keep v2.4 alerts. Check additional risk on previously clear normals.",
-        "position": "For an existing alert, relocate above normal calibration q95.",
+        "position": "Preserve carryovers. Confirm a context location by axial agreement.",
     }
     report: dict[str, Any] = {
         "mode": phase,

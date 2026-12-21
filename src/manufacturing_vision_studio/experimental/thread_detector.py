@@ -9,20 +9,24 @@ from math import isfinite
 from time import perf_counter
 from typing import Any
 
+import cv2 as cv
 import numpy as np
 
 from ..adapters import MVTecADAdapter, MVTecSample
 from ..errors import UnsafeInputError
 from ..mvtec_eval import REVIEW_CODES, Prediction, _image
+from .context_detector import SELECTED as CONTEXT_MODE
 from .context_detector import ContextDetector, ContextLimits, Result
 from .development import Outcome
 from .geometry import Config, reject
 from .metrics import Thresholds
 from .protocol import Partitions
 from .scratch_detector import _validate
+from .scratch_features import STEP as CONTEXT_STEP
+from .screw_frame import ScrewFrame
 from .sensitivity import MODES, change
 from .thread_development import aligned
-from .thread_features import ThreadBank, ThreadSignal
+from .thread_features import CYCLE, ThreadBank
 
 SELECTED = "area"
 Point = tuple[int, int]
@@ -33,9 +37,14 @@ class ThreadLimits:
     legacy: ContextLimits
     locate: float
     alert: float
+    typical: float
 
     def __post_init__(self) -> None:
-        if not (isfinite(self.alert) and 0 < self.locate <= self.alert):
+        if not (
+            isfinite(self.alert)
+            and 0 <= self.typical <= self.locate <= self.alert
+            and self.locate > 0
+        ):
             raise UnsafeInputError("Invalid thread calibration", code="EVIDENCE_INCOMPLETE")
 
 
@@ -95,6 +104,27 @@ def fuse(
     return updated, point, "relocated" if prior is not None else "added"
 
 
+def resolve_location(
+    view: ScrewFrame, prior: Point, anchor: Point, phase: Point, score: float, limits: ThreadLimits
+) -> tuple[Point, str]:
+    """Localize an existing context alert only with agreement along the screw axis."""
+
+    def axial(p: Point) -> float:
+        if not (0 <= p[0] < view.shape[0] and 0 <= p[1] < view.shape[1]):
+            raise reject("Projected point outside input")
+        return float(view.transform[0] @ [p[1], p[0], 1.0])
+
+    center = axial(anchor)
+    if score <= limits.typical or abs(axial(phase) - center) > CYCLE:
+        return prior, "retained"
+    if score > limits.locate:
+        return anchor, "confirmed"
+    # A turn and the half width of the 13-cell v2.4 context window.
+    if abs(axial(prior) - center) <= CYCLE + 6 * CONTEXT_STEP:
+        return anchor, "adjacent"
+    return prior, "retained"
+
+
 @dataclass(frozen=True)
 class ThreadDetector:
     base: ContextDetector
@@ -107,10 +137,19 @@ class ThreadDetector:
         images = [aligned(_image(adapter, s), base.light, cfg).image for s in split.reference]
         return cls(base, ThreadBank.fit(images))
 
-    def measure(self, image: np.ndarray) -> tuple[ThreadSignal, np.ndarray]:
-        view = aligned(image, self.base.light, self.base.legacy.base.cfg)
-        signal = self.bank.signals(view.image)[SELECTED]
-        return signal, signal.original(view)
+    def thread_anchor(self, view: ScrewFrame) -> Point:
+        """Unproject the peak patch center within the v2.4 thread comparison."""
+        evidence = self.base.bank.evidence(view, CONTEXT_MODE)
+        active = evidence.regions == 3
+        if not active.any() or evidence.grid[active].max() <= 0:
+            raise reject("Missing thread anchor")
+        row, col = maximum(np.where(active, evidence.grid, -1))
+        x, y = cv.invertAffineTransform(view.transform) @ [
+            col * CONTEXT_STEP,
+            row * CONTEXT_STEP,
+            1.0,
+        ]
+        return round(float(y)), round(float(x))
 
     def calibrate(
         self, adapter: MVTecADAdapter, split: Partitions
@@ -187,7 +226,7 @@ class ThreadDetector:
         if len(accepted) < self.base.legacy.base.cfg.min_calibration:
             raise UnsafeInputError("Too few accepted normals", code="EVIDENCE_INCOMPLETE")
         high = max(floor, max(t for row in checked for t in row[2]))
-        limits = ThreadLimits(old, float(np.quantile(normal, 0.95)), high)
+        limits = ThreadLimits(old, float(np.quantile(normal, 0.95)), high, float(np.median(normal)))
         return (
             cuts,
             limits,
@@ -206,6 +245,7 @@ class ThreadDetector:
                 "unusable_variants": sum(row[3] for row in checked),
                 "inherited_variants_above_floor": sum(row[4] for row in checked),
                 "location_only_q95": limits.locate,
+                "adjacent_median": limits.typical,
                 "additional_alert_above": limits.alert,
             },
         )
@@ -218,8 +258,23 @@ class ThreadDetector:
             return Comparison(old, old.outcome, None, None, None, "review")
         prior = baseline_point(old, limits.legacy.legacy.primary)
         try:
-            signal, response = self.measure(image)
+            view = aligned(image, self.base.light, self.base.legacy.base.cfg)
+            signal = self.bank.signals(view.image)[SELECTED]
+            response = signal.original(view)
             updated, point, source = fuse(p, prior, signal.score, response, limits)
+            # Coordinates never feed back into scoring or the pixel mask.
+            if prior is not None:
+                point, source = prior, "retained"
+                if (
+                    old.base_score is not None
+                    and old.base_score <= limits.legacy.legacy.primary
+                    and signal.score > limits.typical
+                ):
+                    anchor = self.thread_anchor(view)
+                    phase = maximum(np.where(p.valid, response, 0))
+                    point, source = resolve_location(
+                        view, prior, anchor, phase, signal.score, limits
+                    )
             outcome = Outcome(updated, old.outcome.attempt, 1000 * (perf_counter() - start))
             return Comparison(old, outcome, prior, point, signal.score, source)
         except UnsafeInputError as exc:

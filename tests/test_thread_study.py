@@ -49,7 +49,7 @@ from manufacturing_vision_studio.experimental.thread_features import (
 from manufacturing_vision_studio.experimental.thread_study import study
 from manufacturing_vision_studio.mvtec_eval import Prediction
 
-LIMITS = ThreadLimits(ContextLimits(Limits(3.0, 1.0, 2.0), np.ones(4, np.float32)), 2.0, 4.0)
+LIMITS = ThreadLimits(ContextLimits(Limits(3.0, 1.0, 2.0), np.ones(4, np.float32)), 2.0, 4.0, 1.0)
 
 
 def prediction(score):
@@ -237,3 +237,37 @@ def test_license_and_development_boundary(tmp_path, monkeypatch):
         monkeypatch.setattr(sys, "argv", ["thread_stress.py", ".", *additional])
         with pytest.raises(SystemExit):
             runpy.run_path("scripts/thread_stress.py")["main"]()
+
+
+def test_context_corroboration_has_independent_strength_and_distance_limits():
+    from manufacturing_vision_studio.experimental.thread_detector import resolve_location
+
+    view = replace(frame(specimen(), Config()), transform=np.eye(2, 3))
+    old = (160, 330)
+    anchor = (180, 615)
+    assert resolve_location(view, old, anchor, (172, 649), 3.0, LIMITS) == (anchor, "confirmed")
+    assert resolve_location(view, old, anchor, (183, 682), 3.0, LIMITS) == (old, "retained")
+    assert resolve_location(view, old, anchor, (183, 650), 1.5, LIMITS) == (old, "retained")
+    nearby = (174, 705)
+    assert resolve_location(view, nearby, anchor, (183, 650), 1.5, LIMITS) == (anchor, "adjacent")
+    assert resolve_location(view, nearby, anchor, (183, 650), 1.0, LIMITS) == (nearby, "retained")
+    with pytest.raises(UnsafeInputError):
+        resolve_location(view, old, (-1, 20), anchor, 5.0, LIMITS)
+
+
+@pytest.mark.parametrize("angle", [0.0, 49.0, -93.0])
+def test_consensus_uses_part_axis_instead_of_image_axis(angle):
+    from manufacturing_vision_studio.experimental.thread_detector import resolve_location
+
+    view = frame(specimen(angle=angle), Config())
+    back = cv.invertAffineTransform(view.transform)
+
+    def native(x, y):
+        a, b = back @ [x, y, 1.0]
+        return round(float(b)), round(float(a))
+
+    old = native(855, 180)
+    center = native(782, 177)
+    flank = native(736, 238)
+    assert resolve_location(view, old, center, flank, 1.5, LIMITS) == (center, "adjacent")
+    assert resolve_location(view, old, center, native(575, 177), 4.0, LIMITS) == (old, "retained")
