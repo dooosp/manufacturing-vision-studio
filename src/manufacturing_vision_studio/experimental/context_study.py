@@ -105,8 +105,9 @@ def study(adapter: MVTecADAdapter, categories: list[str], phase: str) -> dict[st
         )
     cfg = V21.config
     settings = {
-        "protocol": "screw-context-2.4.0",
+        "protocol": "screw-context-2.4.1",
         "baseline": "screw-scratch-2.3.0",
+        "glare": "Post hoc prefilter above 3.5% of target. Frozen 2.4.0 calibration.",
         "geometry": asdict(cfg),
         "arm": SELECTED,
         "regions": list(NAMES),

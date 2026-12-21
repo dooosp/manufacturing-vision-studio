@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import cv2 as cv
 import numpy as np
 
 from .geometry import reject
@@ -85,3 +86,51 @@ def perturb(image: np.ndarray, mode: str) -> np.ndarray:
     else:
         raise ValueError("Unknown lighting control")
     return np.clip(image * gain, 0, 255).astype(np.uint8)
+
+
+def _rise(gray: np.ndarray) -> np.ndarray:
+    """Track bright background along one axis. Ignore a thin tail of dust and hot pixels."""
+    lines = gray[:, ::4]
+    n = max(1, round(lines.shape[1] * 0.025))
+    bright = np.partition(lines, -n, axis=1)[:, -n].astype(np.float32)
+    size = len(bright)
+    span = max(1, size // 8)
+    curve = cv.GaussianBlur(bright[None, :], (0, 1), max(1.0, size / 112))[0]
+    low, high = np.median(curve[:span]), np.median(curve[-span:])
+    linear = low + (high - low) * ((np.arange(size, dtype=np.float32) - span / 2) / (size - span))
+    rise = np.maximum(curve - linear, 0)
+    # Bridge a short occlusion where a part blocks the background along one line.
+    width = 2 * (size // 32) + 1
+    envelope = cv.morphologyEx(rise[None, :], cv.MORPH_CLOSE, np.ones((1, width), np.uint8))
+    return np.asarray(cv.GaussianBlur(envelope, (0, 1), max(1.0, size / 96))[0])
+
+
+def remove_band(image: np.ndarray, target: float) -> tuple[np.ndarray, str]:
+    """Subtract only a coherent additive band, independently of part scores."""
+    if (
+        image.ndim != 3
+        or image.shape[2] != 3
+        or min(image.shape[:2]) < 96
+        or image.dtype != np.uint8
+    ):
+        raise reject("Invalid illumination input")
+    horizontal = _rise(image[:, :, 0])
+    vertical = _rise(image[:, :, 0].T)
+    # The outer eighths estimate the background trend. Peaks there can
+    # be shadows at the end of a long part and cannot identify a band.
+    pad = len(image) // 8
+    h = float(horizontal[pad:-pad].max())
+    v = float(vertical[pad:-pad].max())
+    if max(h, v) <= target * 0.035:
+        return image, ""
+    if h >= v:
+        delta = horizontal[:, None, None]
+        axis = "horizontal"
+    else:
+        delta = vertical[None, :, None]
+        axis = "vertical"
+    delta = np.where(delta >= target * 0.01, delta, 0)
+    corrected: np.ndarray = np.clip(np.rint(image.astype(np.float32) - delta), 0, 255).astype(
+        np.uint8
+    )
+    return corrected, axis

@@ -198,3 +198,25 @@ def test_cli_boundary(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "argv", [*args, "--acknowledge-noncommercial-license"])
     with pytest.raises(ValueError, match="train only"):
         mvtec()
+
+
+@pytest.mark.parametrize(
+    ("name", "axis"),
+    [("reflection", "horizontal"), ("vertical_band", "vertical"), ("offset_band", "horizontal")],
+)
+def test_band_on_blank_field_and_unchanged_gradient(name, axis):
+    from manufacturing_vision_studio.experimental.illumination import remove_band
+
+    source = np.full((512, 512, 3), 200, np.uint8)
+    change = runpy.run_path("scripts/lighting_stress.py")["change"]
+    glare = change(source, name)
+    fixed, how = remove_band(glare, 200)
+    assert how == axis
+    assert (
+        np.mean(np.abs(fixed.astype(float) - 200)) < np.mean(np.abs(glare.astype(float) - 200)) / 4
+    )
+    for image in (source, change(source, "ramp")):
+        out, how = remove_band(image, 200)
+        assert out is image and not how
+    with pytest.raises(UnsafeInputError):
+        remove_band(np.zeros((96, 96)), 200)

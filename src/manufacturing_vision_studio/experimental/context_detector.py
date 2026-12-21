@@ -17,7 +17,7 @@ from .context_development import LIGHTS
 from .detector import Attempt
 from .development import Outcome
 from .geometry import Config, reject
-from .illumination import Illumination, field, perturb
+from .illumination import Illumination, field, perturb, remove_band
 from .metrics import Thresholds
 from .protocol import Partitions
 from .regional_context import ContextBank, ContextEvidence
@@ -153,7 +153,11 @@ class ContextDetector:
         start = perf_counter()
         mode = "unsupported"
         try:
-            corrected, fixed, mode = self.light.prepare(image)
+            # The follow-up glare correction leaves the original calibration fixed.
+            # Validate the camera field before any compensation can hide clipping.
+            field(image)
+            cleaned, stripe = remove_band(image, self.light.target)
+            corrected, fixed, mode = self.light.prepare(cleaned)
             _, prepared, view, _ = self.legacy.infer(corrected, limits.legacy)
             p = prepared.prediction
             if p is None or view is None:
@@ -172,6 +176,8 @@ class ContextDetector:
                     return Result(
                         Outcome(None, prepared.attempt, 1000 * (perf_counter() - start)), mode
                     )
+            if stripe:
+                mode = stripe + "_" + mode
             context = self.bank.evidence(aligned, SELECTED)
             prediction, peak, ratios = combine(p, aligned, context, limits)
             attempt = Attempt(AlignmentTrace(), tried=1)
