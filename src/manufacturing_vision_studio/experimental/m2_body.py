@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -98,12 +99,10 @@ def perturb(image: np.ndarray, mode: str) -> np.ndarray:
     raise ValueError("Unknown M2 probe")
 
 
-def load(root: Path, partition: str, probes: dict[str, list[Entry]] | None = None) -> list[Entry]:
+def images(root: Path, partition: str) -> Iterator[tuple[np.ndarray, bool]]:
+    """Yield native, validated RGB frames in the original publisher split order."""
     if partition not in ("Train", "Test"):
         raise ValueError("Unknown M2 partition")
-    if probes is not None and partition != "Test":
-        raise ValueError("Extra M2 probes are reserved for the test split")
-    result = []
     for label in ("OK", "NG"):
         folder = root / partition / label
         if not folder.is_dir() or not folder.resolve().is_relative_to(root.resolve()):
@@ -126,25 +125,35 @@ def load(root: Path, partition: str, probes: dict[str, list[Entry]] | None = Non
             if bgr is None or bgr.shape != (1280, 1024, 3):
                 raise ValueError("Invalid M2 photo")
             image = cv.cvtColor(bgr, cv.COLOR_BGR2RGB)
-            reviewed = False
-            try:
-                field(image)
-            except UnsafeInputError as exc:
-                if exc.code != "MODEL_ABSTAINED":
-                    raise
-                reviewed = True
-            result.append(
-                Entry(
-                    hashlib.sha256(image.tobytes()).hexdigest(),
-                    label == "NG",
-                    contour_features(image),
-                    reviewed,
-                )
+            yield image, label == "NG"
+
+
+def load(root: Path, partition: str, probes: dict[str, list[Entry]] | None = None) -> list[Entry]:
+    if partition not in ("Train", "Test"):
+        raise ValueError("Unknown M2 partition")
+    if probes is not None and partition != "Test":
+        raise ValueError("Extra M2 probes are reserved for the test split")
+    result = []
+    for image, ng in images(root, partition):
+        reviewed = False
+        try:
+            field(image)
+        except UnsafeInputError as exc:
+            if exc.code != "MODEL_ABSTAINED":
+                raise
+            reviewed = True
+        result.append(
+            Entry(
+                hashlib.sha256(image.tobytes()).hexdigest(),
+                ng,
+                contour_features(image),
+                reviewed,
             )
-            if probes is not None:
-                for mode, bucket in probes.items():
-                    features = contour_features(perturb(image, mode))
-                    bucket.append(Entry(result[-1].digest, label == "NG", features, reviewed))
+        )
+        if probes is not None:
+            for mode, bucket in probes.items():
+                features = contour_features(perturb(image, mode))
+                bucket.append(Entry(result[-1].digest, ng, features, reviewed))
     return result
 
 
