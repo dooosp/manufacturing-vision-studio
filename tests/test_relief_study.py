@@ -204,3 +204,17 @@ def test_licence_and_training_boundary(tmp_path, monkeypatch):
         monkeypatch.setattr(sys, "argv", ["relief_stress.py", ".", *flags])
         with pytest.raises(SystemExit):
             runpy.run_path("scripts/relief_stress.py")["main"]()
+
+
+def test_focus_sweep_reuses_the_original_camera_probes(monkeypatch):
+    followup = runpy.run_path("scripts/relief_followup.py")
+    prior = runpy.run_path("scripts/relief_stress.py")
+    photo = specimen(7)
+    for key in set(followup["MODES"]) & set(prior["MODES"]):
+        np.testing.assert_array_equal(followup["perturb"](photo, key), prior["change"](photo, key))
+    with pytest.raises(ValueError):
+        followup["perturb"](photo, "unknown")
+    for flags in ([], ["--acknowledge-noncommercial-license"]):
+        monkeypatch.setattr(sys, "argv", ["relief_followup.py", ".", *flags])
+        with pytest.raises(SystemExit):
+            followup["main"]()

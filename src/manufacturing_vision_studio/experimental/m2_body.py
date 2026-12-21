@@ -80,9 +80,29 @@ class Entry:
     reviewed: bool
 
 
-def load(root: Path, partition: str) -> list[Entry]:
+PROBES = ("90", "110", "vignette", "defocus_0.8", "defocus_1.6", "motion_5")
+
+
+def perturb(image: np.ndarray, mode: str) -> np.ndarray:
+    if mode in ("90", "110"):
+        return np.asarray(cv.convertScaleAbs(image, alpha=int(mode) / 100))
+    if mode == "vignette":
+        h, w = image.shape[:2]
+        xx = np.linspace(-0.5, 0.5, w, dtype=np.float32)[None, :]
+        yy = np.linspace(-0.5, 0.5, h, dtype=np.float32)[:, None]
+        return np.asarray(image * (1 - 0.2 * (xx**2 + yy**2))[:, :, None], dtype=np.uint8)
+    if mode in ("defocus_0.8", "defocus_1.6"):
+        return np.asarray(cv.GaussianBlur(image, (11, 11), float(mode.split("_")[1])))
+    if mode == "motion_5":
+        return np.asarray(cv.blur(image, (5, 1)))
+    raise ValueError("Unknown M2 probe")
+
+
+def load(root: Path, partition: str, probes: dict[str, list[Entry]] | None = None) -> list[Entry]:
     if partition not in ("Train", "Test"):
         raise ValueError("Unknown M2 partition")
+    if probes is not None and partition != "Test":
+        raise ValueError("Extra M2 probes are reserved for the test split")
     result = []
     for label in ("OK", "NG"):
         folder = root / partition / label
@@ -121,6 +141,10 @@ def load(root: Path, partition: str) -> list[Entry]:
                     reviewed,
                 )
             )
+            if probes is not None:
+                for mode, bucket in probes.items():
+                    features = contour_features(perturb(image, mode))
+                    bucket.append(Entry(result[-1].digest, label == "NG", features, reviewed))
     return result
 
 
@@ -195,13 +219,14 @@ def report(rows: list[Entry], scores: np.ndarray, limit: float) -> dict[str, int
     return dict(stats)
 
 
-def study(root: Path) -> dict[str, Any]:
+def study(root: Path, *, extra: bool = False) -> dict[str, Any]:
     original = load(root, "Train")
     train, cal = partition_train(original)
     model = fit(train)
     control = votes(model, cal)
     limit = cutoff(cal, control)
-    test = load(root, "Test")
+    probes: dict[str, list[Entry]] = {mode: [] for mode in PROBES} if extra else {}
+    test = load(root, "Test", probes)
     unique(original + test)
     seen = {r.digest for r in original}
     separate = [r for r in unique(test) if r.digest not in seen]
@@ -222,4 +247,5 @@ def study(root: Path) -> dict[str, Any]:
         "test_matching_train": sum(r.digest in seen for r in test),
         "publisher_test": report(test, votes(model, test), limit),
         "distinct_test": report(separate, votes(model, separate), limit),
+        "probes": {k: report(v, votes(model, v), limit) for k, v in probes.items()},
     }
