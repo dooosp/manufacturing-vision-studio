@@ -331,7 +331,56 @@ def study(root: Path, workers: int = 1, *, extended: bool = False) -> dict[str, 
             "all_views": stability(labels, results),
             "train_only_reference_shift": reference_shift(source),
         }
+        output["follow_up"]["feature_probes"] = feature_probes(
+            models, source, train, test, results[0], original
+        )
     return output
+
+
+def feature_probes(
+    models: Models,
+    source: dict[str, Frame],
+    train: list[Entry],
+    test: dict[str, Frame],
+    decisions: Decisions,
+    old: np.ndarray,
+) -> dict[str, Any]:
+    """Post-fit dependence tests. Replaced vectors need not be physically plausible."""
+    normal = [source[r.digest].candidate[v].values for v in TRAIN_VIEWS for r in train if not r.ng]
+    reference = np.median(np.stack([x for x in normal if x is not None]), axis=0)
+    originals = [v.candidate["original"] for v in test.values()]
+    labels = np.array([r.ng for r in originals])
+    misses = labels & decisions.automatic & ~decisions.previous
+    recovered = misses & decisions.current
+    bins = np.searchsorted([0.2, 0.4, 0.5, 0.6], old[recovered])
+    groups = {}
+    for name, region in (
+        ("contours", slice(0, 136)),
+        ("grooves", slice(136, 220)),
+        ("shoulders", slice(220, 281)),
+        ("tip_and_ratios", slice(281, 292)),
+    ):
+        changed = []
+        for r in originals:
+            x = None if r.values is None else r.values.copy()
+            if x is not None:
+                x[region] = reference[region]
+            changed.append(Entry(r.digest, r.ng, x, r.reviewed))
+        score = votes(models.current, changed)
+        now = decide(old, score, models.old_limit, models.limit).current
+        removed = decisions.current & ~now
+        added = ~decisions.current & now
+        groups[name] = {
+            "recoveries_lost": int((recovered & removed).sum()),
+            "alerts_lost": int((labels & removed).sum()),
+            "new_alerts": int((labels & added).sum()),
+            "cleared_fp": int((~labels & removed).sum()),
+            "introduced_fp": int((~labels & added).sum()),
+        }
+    return {
+        "recovered_by_old_score_band": np.bincount(bins, minlength=4).tolist(),
+        "normal_median_substitution": groups,
+    }
 
 
 def stability(labels: np.ndarray, decisions: list[Decisions]) -> dict[str, Any]:

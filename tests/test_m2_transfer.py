@@ -167,3 +167,28 @@ def test_reference_shift_refits_without_any_bright_images(monkeypatch):
     assert s["comparison"]["v27"]["requested"] == 10
     with pytest.raises(ValueError):
         m.reference_shift({})
+
+
+def test_feature_probe_counts_recovered_cases_separately_from_old_hits():
+    def item(i, label):
+        row = Entry(str(i), label, np.full(292, float(label), np.float32), True)
+        return m.Frame({"original": row}, dict.fromkeys(m.TRAIN_VIEWS, row), False)
+
+    class ShoulderVote:
+        def getVotes(self, x, flags):
+            assert flags == 0
+            return np.array([[0, 1]] + [[0, 160] if r[220] else [160, 0] for r in x])
+
+    normal = item(1, False)
+    cases = {"2": item(2, True), "3": item(3, True), "4": item(4, False)}
+    raw = np.array([0.1, 0.8, np.nan])
+    decisions = m.decide(raw, np.ones(3), 0.6, 0.5)
+    model = m.Models(None, ShoulderVote(), 0.6, 0.5)
+    result = m.feature_probes(
+        model, {"1": normal}, [normal.baseline["original"]], cases, decisions, raw
+    )
+    assert result["recovered_by_old_score_band"] == [1, 0, 0, 0]
+    probes = result["normal_median_substitution"]
+    assert probes["shoulders"]["alerts_lost"] == 2
+    assert probes["shoulders"]["recoveries_lost"] == 1
+    assert probes["contours"]["alerts_lost"] == probes["grooves"]["alerts_lost"] == 0
