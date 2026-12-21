@@ -41,7 +41,7 @@ TRAIN_VIEWS = (
 )
 EXTRA = ("gamma_0.8", "gamma_1.2", "rising", "falling", "vertical_5", "noise_5")
 ALL_VIEWS = ("original", *PROBES, *EXTRA)
-MIXED = ("dim_soft", "bright_motion", "roll_gamma", "warm_jpeg")
+MIXED = ("dim_soft", "bright_motion", "roll_gamma", "warm_jpeg", "negative_soft", "positive_warm")
 
 
 def _power(image: np.ndarray, exponent: float) -> np.ndarray:
@@ -95,11 +95,16 @@ def camera(rgb: np.ndarray, mode: str) -> np.ndarray:
         return np.asarray(cv.GaussianBlur(perturb(rgb, "90"), (11, 11), 1.2))
     if mode == "bright_motion":
         return perturb(perturb(rgb, "110"), "motion_5")
-    if mode == "roll_gamma":
+    if mode in ("roll_gamma", "negative_soft", "positive_warm"):
         height, width = rgb.shape[:2]
-        matrix = cv.getRotationMatrix2D(((width - 1) / 2, (height - 1) / 2), 3.0, 1.0)
+        angle = {"roll_gamma": 3.0, "negative_soft": -4.0, "positive_warm": 2.5}[mode]
+        matrix = cv.getRotationMatrix2D(((width - 1) / 2, (height - 1) / 2), angle, 1.0)
         view = cv.warpAffine(rgb, matrix, (width, height), borderMode=cv.BORDER_REPLICATE)
-        return _power(view, 1.05)
+        if mode == "roll_gamma":
+            return _power(view, 1.05)
+        if mode == "negative_soft":
+            return perturb(view, "defocus_0.8")
+        return camera(view, "warm_jpeg")
     if mode == "warm_jpeg":
         warm = np.clip(rgb * np.array([1.08, 1.0, 0.91], np.float32), 0, 255).astype(np.uint8)
         ok, data = cv.imencode(
@@ -138,8 +143,38 @@ class Frame:
     bright: bool
 
 
+def fixture_angle(gray: np.ndarray) -> float:
+    """Estimate small camera roll only if six fixture profiles agree.
+
+    The native fixture is slightly sloped. Its lower edge, far below the
+    screw, is used only as a geometric reference. Its pixels, slope and
+    confidence are never passed to the classifier.
+    """
+    columns = np.array([144, 272, 400, 624, 752, 880])
+    levels = []
+    for x in columns:
+        profile = gray[815:1065, x - 30 : x + 30].mean(axis=1)
+        smooth = np.convolve(profile, np.ones(5) / 5, mode="valid")
+        drops = smooth[:-25] - smooth[25:]
+        if drops.max() < 30:
+            return 0.0
+        levels.append(int(drops.argmax()))
+    y = np.asarray(levels)
+    slopes = (y[3:, None] - y[None, :3]) / (columns[3:, None] - columns[None, :3])
+    angles = np.rad2deg(np.arctan(slopes))
+    if np.std(angles) > 0.75:
+        return 0.0
+    delta = float(np.median(angles)) + 0.85
+    return delta if 1.5 <= abs(delta) <= 6.0 else 0.0
+
+
 def _window(frame: np.ndarray) -> np.ndarray:
-    return np.asarray(cv.cvtColor(frame[320:850, 300:724], cv.COLOR_RGB2GRAY))
+    gray = cv.cvtColor(frame, cv.COLOR_RGB2GRAY)
+    angle = fixture_angle(gray)
+    if angle:
+        matrix = cv.getRotationMatrix2D((511.5, 639.5), angle, 1.0)
+        gray = cv.warpAffine(gray, matrix, (1024, 1280), borderMode=cv.BORDER_REPLICATE)
+    return np.asarray(gray[320:850, 300:724])
 
 
 def _encode(item: tuple[np.ndarray, bool], *, training: bool, views: tuple[str, ...]) -> Frame:

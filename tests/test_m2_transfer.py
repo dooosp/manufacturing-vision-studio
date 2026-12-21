@@ -147,7 +147,7 @@ def test_combined_views_are_separate_and_preserve_geometry():
     rgb = np.random.default_rng(11).integers(0, 256, (101, 96, 3), dtype=np.uint8)
     assert not set(m.MIXED) & set(m.ALL_VIEWS)
     mixed = [m.camera(rgb, k) for k in m.MIXED]
-    assert len({x.tobytes() for x in mixed}) == 4
+    assert len({x.tobytes() for x in mixed}) == 6
     assert all(x.shape == rgb.shape and x.dtype == rgb.dtype for x in mixed)
 
 
@@ -192,3 +192,18 @@ def test_feature_probe_counts_recovered_cases_separately_from_old_hits():
     assert probes["shoulders"]["alerts_lost"] == 2
     assert probes["shoulders"]["recoveries_lost"] == 1
     assert probes["contours"]["alerts_lost"] == probes["grooves"]["alerts_lost"] == 0
+
+
+@pytest.mark.parametrize("degrees", [-4.0, 0.0, 3.0])
+def test_roll_estimate_ignores_missing_or_conflicting_edges_and_the_part(degrees):
+    gray = np.full((1280, 1024), 245, np.uint8)
+    assert m.fixture_angle(gray) == 0.0
+    x = np.arange(1024) - 511.5
+    y = np.arange(1280)[:, None]
+    gray[y >= 920 + np.tan(np.deg2rad(degrees - 0.85)) * x] = 60
+    assert m.fixture_angle(gray) == pytest.approx(degrees, abs=0.15)
+    gray[500:810, 410:615] = 45
+    assert m.fixture_angle(gray) == pytest.approx(degrees, abs=0.15)
+    gray[825:1020, 110:179] = 245
+    gray[1010:, 110:179] = 35
+    assert m.fixture_angle(gray) == 0.0

@@ -14,7 +14,7 @@ def main() -> None:
     parser.add_argument(
         "--extended",
         action="store_true",
-        help="Add four mixed transformations and a separate Train-only brightness split",
+        help="Add six mixed transformations and a separate Train-only brightness split",
     )
     args = parser.parse_args()
     if args.body.resolve().is_relative_to(Path(__file__).resolve().parents[1]):
