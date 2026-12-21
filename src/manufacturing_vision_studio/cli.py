@@ -97,6 +97,12 @@ def _evaluate_mvtec() -> None:
     parser.add_argument("dataset_root", type=Path)
     parser.add_argument("--categories", nargs="+", required=True)
     if experimental:
+        parser.add_argument(
+            "--candidate",
+            choices=["v2.1", "v2.2"],
+            default="v2.1",
+            help="Use v2.2 for the paired screw study against v2.1",
+        )
         parser.add_argument("--phase", choices=["development", "regression"], required=True)
     else:
         parser.add_argument(
@@ -129,7 +135,12 @@ def _evaluate_mvtec() -> None:
         if experimental:
             from .experimental.benchmark import experiment
 
-            report = experiment(adapter, args.categories, args.phase)
+            if args.candidate == "v2.2":
+                from .experimental.screw_study import study
+
+                report = study(adapter, args.categories, args.phase)
+            else:
+                report = experiment(adapter, args.categories, args.phase)
         else:
             report = evaluate(adapter, args.categories, check_only=args.check_only)
         data = json.dumps(report, allow_nan=False, indent=2)
