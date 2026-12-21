@@ -12,6 +12,7 @@ import sys
 import uuid
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -37,6 +38,8 @@ from manufacturing_vision_studio.model import (
     DeterministicDifferenceModel,
     InspectionResult,
 )
+
+from .pipelines import Model, configuration, image_threshold, resolve, select
 
 SCHEMA_VERSION = "1.0.0"
 LIMITATION = "Synthetic demo baseline only; not validated for production inspection."
@@ -449,34 +452,31 @@ class CaseRegistry:
         self,
         case_id: str,
         *,
-        model: DeterministicDifferenceModel | None = None,
+        model: Model | None = None,
+        pipeline_id: str | None = None,
         image_id: str | None = None,
         expected_case_revision: int,
     ) -> list[dict[str, Any]]:
-        active_model = model or DeterministicDifferenceModel()
-        if (
-            active_model.interface_version != DeterministicDifferenceModel.interface_version
-            or active_model.pipeline_id != DeterministicDifferenceModel.pipeline_id
-            or active_model.pipeline_version != DeterministicDifferenceModel.pipeline_version
-        ):
-            raise UnsafeInputError(
-                "Pipeline version is not allowed",
-                code="UNKNOWN_PIPELINE_VERSION",
-            )
-        if (
-            active_model.model_name != DeterministicDifferenceModel.model_name
-            or active_model.model_version != DeterministicDifferenceModel.model_version
-        ):
-            raise UnsafeInputError("Model version is not allowed", code="UNKNOWN_MODEL_VERSION")
-        authoritative_config_hash = DeterministicDifferenceModel().config.config_hash
-        if active_model.config.config_hash != authoritative_config_hash:
-            raise UnsafeInputError(
-                "Model configuration does not match the case configuration",
-                code="HASH_MISMATCH",
-            )
-        with closing(self._connect()) as connection:
+        active_model = select(model, pipeline_id)
+        with self._analysis_transaction() as (connection, created_blobs):
             case_row = self._case_row(connection, case_id)
             self._assert_expected_revision(case_row, expected_case_revision)
+            prior = connection.execute(
+                "SELECT inspection_image_id, document_json FROM analyses WHERE case_id = ?",
+                (case_id,),
+            ).fetchall()
+            previous: dict[str, dict[str, Any]] = {}
+            for row in prior:
+                existing_doc = _decode_canonical_json(row["document_json"])
+                previous[row["inspection_image_id"]] = existing_doc
+                bound = resolve(existing_doc)
+                if model is None and pipeline_id is None:
+                    active_model = bound
+                    pipeline_id = bound.pipeline_id
+                if type(active_model) is not type(bound):
+                    raise UnsafeInputError(
+                        "Case already bound to another pipeline", code="UNKNOWN_PIPELINE_VERSION"
+                    )
             reference_row = connection.execute(
                 "SELECT * FROM images WHERE case_id = ? AND role = 'reference'", (case_id,)
             ).fetchone()
@@ -496,38 +496,42 @@ class CaseRegistry:
                     "SELECT * FROM images WHERE case_id = ? AND role = 'inspection' AND id = ?",
                     (case_id, image_id),
                 ).fetchall()
-        if not inspection_rows:
-            raise UnsafeInputError("Case has no matching inspection images", code="SCHEMA_INVALID")
-        reference = self._ingested_from_row(reference_row)
-        documents: list[dict[str, Any]] = []
-        for inspection_row in inspection_rows:
-            existing = self._analysis_for_image(case_id, cast(str, inspection_row["id"]))
-            if existing is not None:
-                documents.append(existing)
-                continue
-            inspection = self._ingested_from_row(inspection_row)
-            result = active_model.inspect(reference, inspection)
-            repeat_result = active_model.inspect(reference, inspection)
-            if (
-                canonical_json_bytes(result.as_record())
-                != canonical_json_bytes(repeat_result.as_record())
-                or result.mask_bytes != repeat_result.mask_bytes
-                or result.registered_bytes != repeat_result.registered_bytes
-            ):
+            if not inspection_rows:
                 raise UnsafeInputError(
-                    "Repeated deterministic model executions differed",
-                    code="MODEL_ABSTAINED",
+                    "Case has no matching inspection images", code="SCHEMA_INVALID"
                 )
-            documents.append(
-                self._record_analysis(
-                    case_row,
-                    reference_row,
-                    inspection_row,
-                    result,
-                    expected_case_revision=cast(int, case_row["case_revision"]),
+            reference = self._ingested_from_row(reference_row)
+            documents: list[dict[str, Any]] = []
+            for inspection_row in inspection_rows:
+                existing = previous.get(inspection_row["id"])
+                if existing is not None:
+                    documents.append(existing)
+                    continue
+                inspection = self._ingested_from_row(inspection_row)
+                result = active_model.inspect(reference, inspection)
+                repeat_result = active_model.inspect(reference, inspection)
+                if (
+                    canonical_json_bytes(result.as_record())
+                    != canonical_json_bytes(repeat_result.as_record())
+                    or result.mask_bytes != repeat_result.mask_bytes
+                    or result.registered_bytes != repeat_result.registered_bytes
+                ):
+                    raise UnsafeInputError(
+                        "Repeated deterministic model executions differed",
+                        code="MODEL_ABSTAINED",
+                        details={"route": "needs_review"},
+                    )
+                documents.append(
+                    self._record_analysis(
+                        case_row,
+                        reference_row,
+                        inspection_row,
+                        result,
+                        connection=connection,
+                        created_blobs=created_blobs,
+                    )
                 )
-            )
-            case_row = self._get_case_row(case_id)
+                case_row = self._case_row(connection, case_id)
         return documents
 
     def add_disposition(
@@ -770,10 +774,12 @@ class CaseRegistry:
                 code="EVIDENCE_INCOMPLETE",
             )
         reference_id = cast(str, reference_documents[0]["image_id"])
-        model = DeterministicDifferenceModel()
+        model = resolve(case_document["analysis_configuration"])
         results: dict[str, InspectionResult] = {}
         verified_mask_payloads: dict[str, bytes] = {}
         for document in analysis_documents:
+            if type(resolve(document)) is not type(model):
+                raise UnsafeInputError("Mixed pipeline", code="UNKNOWN_PIPELINE_VERSION")
             binding = cast(dict[str, Any], document["input_binding"])
             inspection_id = cast(str, binding["inspection_image_id"])
             result = model.inspect(ingested_images[reference_id], ingested_images[inspection_id])
@@ -910,13 +916,7 @@ class CaseRegistry:
                             binding["inspection_image_id"],
                             payload,
                             sha256_bytes(payload),
-                            canonical_json_bytes(
-                                {
-                                    "dx": result.registration.dx,
-                                    "dy": result.registration.dy,
-                                    "mean_absolute_error": result.registration.mean_absolute_error,
-                                }
-                            ),
+                            canonical_json_bytes(asdict(result.registration)),
                             mask_sha256,
                             len(mask_bytes),
                             mask_path,
@@ -970,93 +970,82 @@ class CaseRegistry:
     def read_evidence_blob(self, relative_path: str, expected_sha256: str) -> bytes:
         return self._read_blob(relative_path, expected_sha256)
 
+    @contextmanager
+    def _analysis_transaction(self) -> Iterator[tuple[sqlite3.Connection, list[Path]]]:
+        # A late abstention must also roll back earlier images in this request.
+        created: list[Path] = []
+        try:
+            with self._transaction() as connection:
+                yield connection, created
+        except Exception:
+            self._remove_created_blobs(created)
+            raise
+
     def _record_analysis(
         self,
-        stale_case_row: sqlite3.Row,
+        case_row: sqlite3.Row,
         reference_row: sqlite3.Row,
         inspection_row: sqlite3.Row,
         result: InspectionResult,
         *,
-        expected_case_revision: int,
+        connection: sqlite3.Connection,
+        created_blobs: list[Path],
     ) -> dict[str, Any]:
         analysis_id = f"analysis-{uuid.uuid4().hex[:16]}"
         produced_at = _timestamp()
-        created_blobs: list[Path] = []
-        try:
-            with self._transaction() as connection:
-                case_row = self._case_row(connection, cast(str, stale_case_row["id"]))
-                self._assert_expected_revision(case_row, expected_case_revision)
-                existing = connection.execute(
-                    """
-                    SELECT document_json FROM analyses
-                    WHERE case_id = ? AND inspection_image_id = ?
-                    """,
-                    (case_row["id"], inspection_row["id"]),
-                ).fetchone()
-                if existing is not None:
-                    return _decode_canonical_json(existing["document_json"])
-                mask_path = self._store_blob(
-                    result.mask_bytes,
-                    result.mask_sha256,
-                    ".mask.png",
-                    created_paths=created_blobs,
-                )
-                registered_path = self._store_blob(
-                    result.registered_bytes,
-                    result.registered_sha256,
-                    ".registered.png",
-                    created_paths=created_blobs,
-                )
-                case_revision = cast(int, case_row["case_revision"]) + 1
-                document = self._analysis_document(
-                    analysis_id=analysis_id,
-                    case_row=case_row,
-                    case_revision=case_revision,
-                    reference_row=reference_row,
-                    inspection_row=inspection_row,
-                    result=result,
-                    produced_at=produced_at,
-                )
-                payload = canonical_json_bytes(document)
-                registration_payload = canonical_json_bytes(
-                    {
-                        "dx": result.registration.dx,
-                        "dy": result.registration.dy,
-                        "mean_absolute_error": result.registration.mean_absolute_error,
-                    }
-                )
-                connection.execute(
-                    """
-                    INSERT INTO analyses(
-                        id, case_id, case_revision, reference_image_id, inspection_image_id,
-                        document_json, document_sha256, registration_json, mask_sha256,
-                        mask_size, mask_relpath, registered_sha256, registered_size,
-                        registered_relpath, repeat_result_sha256, produced_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        analysis_id,
-                        case_row["id"],
-                        case_revision,
-                        reference_row["id"],
-                        inspection_row["id"],
-                        payload,
-                        sha256_bytes(payload),
-                        registration_payload,
-                        result.mask_sha256,
-                        len(result.mask_bytes),
-                        mask_path,
-                        result.registered_sha256,
-                        len(result.registered_bytes),
-                        registered_path,
-                        sha256_bytes(canonical_json_bytes(result.as_record())),
-                        produced_at,
-                    ),
-                )
-                self._bump_case(connection, cast(str, case_row["id"]), case_revision, produced_at)
-        except Exception:
-            self._remove_created_blobs(created_blobs)
-            raise
+        mask_path = self._store_blob(
+            result.mask_bytes,
+            result.mask_sha256,
+            ".mask.png",
+            created_paths=created_blobs,
+        )
+        registered_path = self._store_blob(
+            result.registered_bytes,
+            result.registered_sha256,
+            ".registered.png",
+            created_paths=created_blobs,
+        )
+        case_revision = cast(int, case_row["case_revision"]) + 1
+        document = self._analysis_document(
+            analysis_id=analysis_id,
+            case_row=case_row,
+            case_revision=case_revision,
+            reference_row=reference_row,
+            inspection_row=inspection_row,
+            result=result,
+            produced_at=produced_at,
+        )
+        payload = canonical_json_bytes(document)
+        registration_payload = canonical_json_bytes(asdict(result.registration))
+        connection.execute(
+            """
+            INSERT INTO analyses(
+                id, case_id, case_revision, reference_image_id, inspection_image_id,
+                document_json, document_sha256, registration_json, mask_sha256,
+                mask_size, mask_relpath, registered_sha256, registered_size,
+                registered_relpath, repeat_result_sha256, produced_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                analysis_id,
+                case_row["id"],
+                case_revision,
+                reference_row["id"],
+                inspection_row["id"],
+                payload,
+                sha256_bytes(payload),
+                registration_payload,
+                result.mask_sha256,
+                len(result.mask_bytes),
+                mask_path,
+                result.registered_sha256,
+                len(result.registered_bytes),
+                registered_path,
+                sha256_bytes(canonical_json_bytes(result.as_record())),
+                produced_at,
+            ),
+        )
+        self._bump_case(connection, cast(str, case_row["id"]), case_revision, produced_at)
         return document
 
     def _analysis_document(
@@ -1070,7 +1059,8 @@ class CaseRegistry:
         result: InspectionResult,
         produced_at: str,
     ) -> dict[str, Any]:
-        anomaly_threshold = 0.0025
+        active_model = select(pipeline_id=result.pipeline_id)
+        anomaly_threshold = image_threshold(active_model)
         classification = "anomaly" if result.anomaly_score >= anomaly_threshold else "normal"
         normalization_parameters = {
             "method": "none",
@@ -1126,21 +1116,14 @@ class CaseRegistry:
                     ),
                 },
             },
-            "pipeline": {
-                "pipeline_id": result.pipeline_id,
-                "pipeline_version": result.pipeline_version,
-            },
-            "model": {
-                "model_id": result.model_name,
-                "model_version": result.model_version,
-                "model_artifact_sha256": MODEL_ARTIFACT_SHA256,
-            },
-            "configuration_sha256": result.config_hash,
+            **configuration(active_model),
             "execution": {
-                "runtime_id": "python-numpy",
+                "runtime_id": "python-numpy"
+                if result.pipeline_version == "1.0.0"
+                else "python-opencv",
                 "runtime_version": f"{sys.version_info.major}.{sys.version_info.minor}",
                 "deterministic": True,
-                "random_seed": None,
+                "random_seed": getattr(active_model.config, "seed", None),
             },
             "result_status": "completed",
             "completed_output": {
@@ -1163,14 +1146,6 @@ class CaseRegistry:
             "limitations": [LIMITATION],
         }
 
-    def _analysis_for_image(self, case_id: str, image_id: str) -> dict[str, Any] | None:
-        with closing(self._connect()) as connection:
-            row = connection.execute(
-                "SELECT document_json FROM analyses WHERE case_id = ? AND inspection_image_id = ?",
-                (case_id, image_id),
-            ).fetchone()
-        return None if row is None else _decode_canonical_json(row["document_json"])
-
     def _case_document(
         self,
         case_row: sqlite3.Row,
@@ -1191,7 +1166,10 @@ class CaseRegistry:
             status = "disposed"
         else:
             status = "analyzed"
-        config = DeterministicDifferenceModel().config
+        models = [resolve(_decode_canonical_json(row["document_json"])) for row in analysis_rows]
+        active = models[0] if models else DeterministicDifferenceModel()
+        if any(type(m) is not type(active) for m in models):
+            raise UnsafeInputError("Mixed case pipeline", code="UNKNOWN_PIPELINE_VERSION")
         return {
             "schema_version": SCHEMA_VERSION,
             "case_id": case_row["id"],
@@ -1201,16 +1179,7 @@ class CaseRegistry:
             "reference_image_id": reference_ids[0] if reference_ids else None,
             "inspection_image_ids": inspection_ids,
             "analysis_configuration": {
-                "pipeline": {
-                    "pipeline_id": "registered-difference",
-                    "pipeline_version": "1.0.0",
-                },
-                "model": {
-                    "model_id": DeterministicDifferenceModel.model_name,
-                    "model_version": DeterministicDifferenceModel.model_version,
-                    "model_artifact_sha256": MODEL_ARTIFACT_SHA256,
-                },
-                "configuration_sha256": config.config_hash,
+                **configuration(active),
                 "normalization_policy": "reject_mismatch",
             },
             "feature_ids": sorted(DEFAULT_FEATURE_REGIONS),
@@ -1342,11 +1311,7 @@ class CaseRegistry:
         row = connection.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()
         if row is None:
             raise NotFoundError("Case was not found")
-        return row
-
-    def _get_case_row(self, case_id: str) -> sqlite3.Row:
-        with closing(self._connect()) as connection:
-            return self._case_row(connection, case_id)
+        return cast(sqlite3.Row, row)
 
     @staticmethod
     def _part_identity(case_row: sqlite3.Row) -> dict[str, str]:

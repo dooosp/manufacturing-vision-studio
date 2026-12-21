@@ -82,6 +82,16 @@ class ImageIngestor:
     ) -> IngestedImage:
         """Read one regular non-symlink file, optionally restricted to a root."""
 
+        data, name = self._read_path(path, allowed_root)
+        return self.ingest_bytes(data, filename=name, declared_media_type=declared_media_type)
+
+    def decode_dataset_png(self, path: Path, *, allowed_root: Path) -> tuple[str, np.ndarray]:
+        """Apply all ingestion checks without making a second, canonical evidence PNG."""
+        data, name = self._read_path(path, allowed_root)
+        _, _, normalized = self._decode(data, filename=name, declared_media_type="image/png")
+        return sha256_bytes(data), np.asarray(normalized, dtype=np.uint8)
+
+    def _read_path(self, path: Path, allowed_root: Path | None) -> tuple[bytes, str]:
         candidate = path.expanduser()
         try:
             metadata = candidate.lstat()
@@ -106,11 +116,7 @@ class ImageIngestor:
             expected_inode=metadata.st_ino,
             byte_limit=self.settings.max_image_bytes,
         )
-        return self.ingest_bytes(
-            data,
-            filename=resolved.name,
-            declared_media_type=declared_media_type,
-        )
+        return data, resolved.name
 
     def ingest_bytes(
         self,
@@ -121,6 +127,28 @@ class ImageIngestor:
     ) -> IngestedImage:
         """Decode a bounded PNG/JPEG and normalize it to metadata-free RGB PNG."""
 
+        safe_name, source_format, normalized = self._decode(
+            data, filename=filename, declared_media_type=declared_media_type
+        )
+        width, height = normalized.size
+        canonical = encode_png(normalized, mode="RGB")
+        pixels = np.asarray(normalized, dtype=np.uint8)
+        return IngestedImage(
+            original_bytes=data,
+            canonical_bytes=canonical,
+            original_sha256=sha256_bytes(data),
+            canonical_sha256=sha256_bytes(canonical),
+            pixel_sha256=sha256_bytes(pixels.tobytes(order="C")),
+            width=width,
+            height=height,
+            source_format=source_format,
+            media_type=_FORMAT_MEDIA_TYPES[source_format],
+            filename=safe_name,
+        )
+
+    def _decode(
+        self, data: bytes, *, filename: str, declared_media_type: str | None
+    ) -> tuple[str, str, Image.Image]:
         safe_name = validate_client_filename(filename)
         if not data:
             raise UnsafeInputError("Image is empty", code="IMAGE_DECODE_FAILED")
@@ -193,20 +221,7 @@ class ImageIngestor:
                 "Image could not be decoded", code="IMAGE_DECODE_FAILED"
             ) from exc
 
-        canonical = encode_png(normalized, mode="RGB")
-        pixels = np.asarray(normalized, dtype=np.uint8)
-        return IngestedImage(
-            original_bytes=data,
-            canonical_bytes=canonical,
-            original_sha256=sha256_bytes(data),
-            canonical_sha256=sha256_bytes(canonical),
-            pixel_sha256=sha256_bytes(pixels.tobytes(order="C")),
-            width=width,
-            height=height,
-            source_format=source_format,
-            media_type=_FORMAT_MEDIA_TYPES[source_format],
-            filename=safe_name,
-        )
+        return safe_name, source_format, normalized
 
     def _validate_dimensions(self, width: int, height: int) -> None:
         if (

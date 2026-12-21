@@ -47,6 +47,7 @@ class CaseCreate(StrictModel):
 
 
 class AnalyzeRequest(StrictModel):
+    pipeline_id: str | None = None
     image_id: str | None = Field(default=None, min_length=1, max_length=128)
 
 
@@ -239,6 +240,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         results = registry.analyze_case(
             case_id,
+            pipeline_id=body.pipeline_id,
             image_id=body.image_id,
             expected_case_revision=_parse_if_match(if_match),
         )

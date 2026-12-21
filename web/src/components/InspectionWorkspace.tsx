@@ -10,7 +10,7 @@ interface InspectionWorkspaceProps {
   busy: boolean;
   showOverlay: boolean;
   onOverlayChange: (value: boolean) => void;
-  onAnalyze: () => Promise<void>;
+  onAnalyze: (pipelineId?: string) => Promise<void>;
   onUploadReference: (file: File) => Promise<void>;
   onUploadInspection: (file: File) => Promise<void>;
 }
@@ -60,6 +60,7 @@ export function InspectionWorkspace({
   onUploadInspection,
 }: InspectionWorkspaceProps) {
   const analysis = inspectionCase.analysis;
+  const registeredUrl = showOverlay ? analysis?.registered_url : undefined;
   const inspectionImage = analysis
     ? inspectionCase.inspection_images.find((image) => image.id === analysis.inspection_image_id)
     : inspectionCase.inspection_images[0];
@@ -111,6 +112,16 @@ export function InspectionWorkspace({
             <span aria-hidden="true">◎</span>
             {busy ? copy.processing : analysis ? copy.rerun : copy.run}
           </button>
+          {!analysis && (
+            <button
+              className="button button-secondary"
+              type="button"
+              disabled={busy || !inspectionCase.reference_image || inspectionCase.inspection_images.length === 0}
+              onClick={() => void onAnalyze("aligned-photometric-anomaly")}
+            >
+              {copy.runAligned}
+            </button>
+          )}
         </div>
       </div>
 
@@ -153,14 +164,14 @@ export function InspectionWorkspace({
         </figure>
         <figure>
           <figcaption>
-            <span>{copy.inspection}</span>
+            <span>{registeredUrl ? copy.aligned : copy.inspection}</span>
             <span className="image-filename">{inspectionImage?.filename ?? "—"}</span>
           </figcaption>
           {inspectionImage ? (
             <PartPreview
               variant="inspection"
               showOverlay={Boolean(analysis && showOverlay)}
-              imageUrl={inspectionImage.url}
+              imageUrl={registeredUrl ?? inspectionImage.url}
               maskUrl={analysis?.mask_url ?? analysis?.mask?.url}
               alt={inspectionAlt}
             />

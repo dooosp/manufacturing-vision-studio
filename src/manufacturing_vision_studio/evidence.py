@@ -26,22 +26,17 @@ from manufacturing_vision_studio.errors import (
 from manufacturing_vision_studio.images import ImageIngestor, resolve_canonical_image_bytes
 from manufacturing_vision_studio.registry import (
     LIMITATION,
-    MODEL_ARTIFACT_SHA256,
     SCHEMA_VERSION,
     CaseRegistry,
 )
 from manufacturing_vision_studio.schema_validation import schema_id, validate_document
 
+from .errors import UnsafeInputError
+from .pipelines import image_threshold, resolve
+
 MANIFEST_NAME = "bundle-manifest.json"
 SIDECAR_NAME = "bundle-manifest.sha256"
 HASH_CONTRACT = "mvs-canonical-json/v1"
-KNOWN_PIPELINE = {"pipeline_id": "registered-difference", "pipeline_version": "1.0.0"}
-KNOWN_MODEL = {
-    "model_id": "registered-absolute-difference",
-    "model_version": "1.0.0",
-    "model_artifact_sha256": MODEL_ARTIFACT_SHA256,
-}
-
 # The immutable v0.1.0 payload used Pillow/zlib-produced PNG bytes as its
 # canonical image representation. Compatibility is deliberately limited to
 # this already verified artifact inventory; all new payloads use canonical_png.
@@ -420,8 +415,8 @@ class EvidenceService:
                 "positive_count": positive_count,
                 "negative_count": negative_count,
             },
-            "pipeline": KNOWN_PIPELINE,
-            "model": KNOWN_MODEL,
+            "pipeline": case_document["analysis_configuration"]["pipeline"],
+            "model": case_document["analysis_configuration"]["model"],
             "configuration_sha256": case_document["analysis_configuration"]["configuration_sha256"],
             "classification_metrics": {
                 "true_positive": true_positive,
@@ -620,9 +615,7 @@ class EvidenceService:
         manifest: dict[str, Any],
         payloads: dict[str, bytes],
     ) -> None:
-        allow_legacy_source_png = (
-            manifest["payload_sha256"] in _LEGACY_SOURCE_PNG_PAYLOAD_SHA256S
-        )
+        allow_legacy_source_png = manifest["payload_sha256"] in _LEGACY_SOURCE_PNG_PAYLOAD_SHA256S
         inventory = {
             cast(str, entry["path"]): entry
             for entry in cast(list[dict[str, Any]], manifest["artifacts"])
@@ -643,6 +636,10 @@ class EvidenceService:
 
         case_document = documents_by_role["inspection_case"][0][1]
         self._assert_identity(manifest, case_document)
+        try:
+            bound_model = resolve(case_document["analysis_configuration"])
+        except UnsafeInputError as error:
+            raise EvidenceError(error.message, code=error.code) from error
         if case_document["case_revision"] != manifest["case_revision"]:
             raise IdentityMismatchError("Case revision does not match", code="REVISION_MISMATCH")
         image_documents = [
@@ -680,10 +677,12 @@ class EvidenceService:
         analyses_by_id: dict[str, tuple[dict[str, Any], str]] = {}
         for path, document in documents_by_role.get("analysis_result", []):
             self._assert_identity(manifest, document)
-            if document["pipeline"] != KNOWN_PIPELINE:
-                raise EvidenceError("Pipeline version is unknown", code="UNKNOWN_PIPELINE_VERSION")
-            if document["model"] != KNOWN_MODEL:
-                raise EvidenceError("Model version is unknown", code="UNKNOWN_MODEL_VERSION")
+            try:
+                analysis_model = resolve(document)
+            except UnsafeInputError as error:
+                raise EvidenceError(error.message, code=error.code) from error
+            if type(analysis_model) is not type(bound_model):
+                raise EvidenceError("Case pipeline mismatch", code="UNKNOWN_PIPELINE_VERSION")
             binding = document["input_binding"]
             reference = images_by_id.get(binding["reference_image_id"])
             inspection = images_by_id.get(binding["inspection_image_id"])
@@ -715,7 +714,16 @@ class EvidenceService:
                     "Inspection canonical image binding does not match",
                     code="HASH_MISMATCH",
                 )
-            mask = document.get("completed_output", {}).get("mask")
+            completed = document.get("completed_output") or {}
+            threshold = image_threshold(bound_model)
+            if completed:
+                verdict = "anomaly" if completed["anomaly_score"] >= threshold else "normal"
+                if (
+                    completed.get("threshold") != threshold
+                    or completed.get("automated_classification") != verdict
+                ):
+                    raise EvidenceError("Model decision mismatch", code="HASH_MISMATCH")
+            mask = completed.get("mask")
             if not isinstance(mask, dict) or mask.get("relative_path") not in payloads:
                 raise EvidenceError("Analysis mask is missing", code="EVIDENCE_INCOMPLETE")
             mask_bytes = payloads[cast(str, mask["relative_path"])]
@@ -752,8 +760,7 @@ class EvidenceService:
             image_documents=image_documents,
             analysis_documents=[document for document, _digest in analyses_by_id.values()],
             disposition_documents=[
-                document
-                for _path, document in documents_by_role.get("human_disposition", [])
+                document for _path, document in documents_by_role.get("human_disposition", [])
             ],
         )
 

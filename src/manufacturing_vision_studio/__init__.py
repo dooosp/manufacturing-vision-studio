@@ -5,6 +5,8 @@ from manufacturing_vision_studio.config import Settings
 from manufacturing_vision_studio.evidence import EvidenceService, VerificationResult
 from manufacturing_vision_studio.images import ImageIngestor, IngestedImage
 from manufacturing_vision_studio.model import (
+    AlignedConfig,
+    AlignedPhotometricAnomalyModel,
     DeterministicDifferenceModel,
     InspectionResult,
     ModelConfig,
@@ -12,6 +14,8 @@ from manufacturing_vision_studio.model import (
 from manufacturing_vision_studio.registry import CaseRegistry
 
 __all__ = [
+    "AlignedConfig",
+    "AlignedPhotometricAnomalyModel",
     "CaseRegistry",
     "DeterministicDifferenceModel",
     "EvidenceService",

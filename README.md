@@ -11,10 +11,15 @@ explicit human disposition.
 
 검사 사진에서 차이가 난 위치를 설계 정보와 연결하고, 검토자가 판정과 이유를 기록하는 합성 이미지 데모입니다.
 
-## Why this project is different
+## When is a visual inspection reliable enough to automate?
 
-Most anomaly demos stop at a heatmap. Manufacturing Vision Studio preserves the
-full evidence chain:
+In a [comparison of 353 MVTec AD photographs](docs/evaluation/results/vision-comparison.json),
+v2.1 increased automatic coverage from 32 to 334 images. v2.2 kept that
+coverage and detected **44 of 119 defective screws**, up from 3. It missed
+every head and neck scratch at the primary threshold. I kept the new model
+in the [offline experiment](#screw-inspection-experiment).
+
+## How the demo records evidence
 
 ```text
 image → anomaly mask → engineering feature → CAD revision
@@ -161,6 +166,122 @@ by CC BY-NC-SA 4.0 and is treated as a separate non-commercial benchmark.
 
 Read [data and licensing](docs/data/data-and-licensing.md) before using an
 external dataset.
+
+## Does registration work on unpaired photographs?
+
+In a [paired benchmark of 353 MVTec AD test images](docs/evaluation/results/real-dataset-benchmark.md),
+v2 automatically decided 32 images and sent 321 to review. The benchmark
+reports rank metrics on scorable images, calibration failures and missed defects
+separately. It also includes the controlled synthetic tests.
+
+## Choosing an inspection model
+
+New cases default to the original v1 inspection. Choose **Run aligned inspection (v2)**
+before the first analysis to register rotation, translation and small scale changes.
+The API accepts `pipeline_id` set to `aligned-photometric-anomaly` on the analyze
+request. The first completed analysis fixes the model for the case. An uncertain
+alignment stops the batch for review. With the overlay enabled, v2 shows the
+registered inspection. Switch it off to see the original.
+
+The v2 demo flags a mask covering at least 0.1% of the valid overlap. This demo
+threshold has no field calibration. For a separate, paired benchmark, read
+[the data policy](THIRD_PARTY_DATA.md) and run `uv run mvs-mvtec eval --help`.
+Use the acknowledgement flag only after accepting the applicable terms.
+
+```bash
+uv run mvs-mvtec eval "$DATA" --categories metal_nut screw grid \
+  --acknowledge-noncommercial-license --check-only
+uv run mvs-mvtec eval "$DATA" --categories metal_nut screw grid \
+  --acknowledge-noncommercial-license --output "$OUT/paired.json"
+```
+
+Both directories must be external. Use an existing output directory and a new
+filename. The evaluator selects a reference and calibrates on unique train/good
+images. It scores test images by the mean of the largest 0.1% of valid residuals.
+Compare common decisions alongside coverage, per-class abstentions and review
+rates. The cost scenarios exclude manual review costs. A fully deferred category
+therefore has zero automatic cost and 100% review. Keep results local pending review.
+
+## Optional registration experiment
+
+The local `mvs-mvtec experiment` command compares the v2 baseline and
+`pose-patch-anomaly` 2.1.0. This experiment needs a category and a pool of
+normal images. The case API and evidence verifier keep their existing v1/v2
+allowlist. No photographs or learned parameters are checked in.
+
+Use a caller-provided external MVTec AD dataset only after accepting
+[the non-commercial terms](THIRD_PARTY_DATA.md). Both output files must be
+new paths outside the repository and the dataset.
+
+```sh
+uv run --frozen mvs-mvtec experiment "$DATA" --categories metal_nut screw grid \
+  --phase development --output "$OUT/development.json" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --categories metal_nut screw grid \
+  --phase regression --output "$OUT/regression.json" --acknowledge-noncommercial-license
+```
+
+- Split pixel-unique training images in file-hash order at 40% and 70%.
+  Fit normal patch statistics on the reference pool. Rank six representative
+  views by geometry and try up to three. An uncertain orientation goes to review.
+  Grid inspection uses the spacing of repeated cells and local phase correction.
+- Development crosses single and multiple references with both registration
+  methods. Compare **score coverage** to assess registration. The proposed arms
+  also change the residual map, so detection differences reflect both changes.
+  The two-fold provisional thresholds and generated scratch controls are diagnostic.
+- Freeze the candidate before regression. Calibrate from the final normal partition.
+  Require at least 40 usable scores per category for the candidate. The baseline
+  retains its original calibration protocol. Both models evaluate the same test
+  images. Review missing scores and uncalibrated decisions separately.
+- Inspect the transition counts and missed defects for previously decided and
+  newly accepted images. A low automatic cost can hide high review volume.
+  This test set was used previously. A fresh held-out dataset is needed for
+  generalization claims.
+
+## Screw inspection experiment
+
+I aligned each screw along its shaft and measured the head, neck, threads
+and tip separately. A normal patch library captures surface variation.
+Contour distances and comparisons between adjacent thread periods help
+detect damage. Four grouped development folds selected the new regional
+features with the mean of the highest 0.1% of valid residuals.
+
+I split 320 normal screw views into 128 references, 96 development images
+and 96 calibration images. Both versions scored the same 119 defective
+and 41 good screws. The nut and grid paths stayed fixed.
+
+| Model and normal calibration percentile | Detected / 119 | Misses | False alarms / 41 | Image AUROC |
+| --- | ---: | ---: | ---: | ---: |
+| v2.1 at 95 | 3 | 116 | 3 | 0.5774 |
+| v2.2 at 95 | 44 | 75 | 1 | 0.9393 |
+| v2.1 at 90 | 18 | 101 | 5 | 0.5774 |
+| v2.2 at 90 | 86 | 33 | 3 | 0.9393 |
+
+At the primary 95th percentile, v2.2 found 19 tip and 25 thread defects.
+It missed all 49 head and neck scratches and lost all three previous
+detections. It fell short of the target of 60 detections with no lost
+hits and at most two false alarms. The 90th percentile exceeded that
+false alarm limit. Neither operating point qualified for adoption.
+AUROC measures ranking across thresholds. The test set was used in
+earlier experiments. Generalization requires independent evaluation.
+
+Use an external dataset and new external output filenames. Follow
+[the data policy](THIRD_PARTY_DATA.md) and pass the acknowledgement
+only after accepting the applicable terms.
+
+```sh
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.2 --phase development \
+  --categories screw --output "$OUT/dev.json" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.2 --phase regression \
+  --categories metal_nut screw grid --output "$OUT/regression.json" \
+  --acknowledge-noncommercial-license
+```
+
+[Aggregate measurements](docs/evaluation/results/vision-comparison.json)
+include transitions, defect types and costs. Source data © 2019 MVTec
+Software GmbH, [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad)
+under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Bergmann, Fauser, Sattlegger and Steger, CVPR 2019. No third-party images
+are bundled.
 
 ## Readiness language
 

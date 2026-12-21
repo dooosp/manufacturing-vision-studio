@@ -191,3 +191,42 @@ test("malformed upload is surfaced as a safe failure and cannot enable analysis"
     page.getByRole("region", { name: "PART-FAIL-CLOSED", exact: true }).getByText("Draft"),
   ).toBeVisible();
 });
+
+for (const flat of [false, true]) {
+  test(flat ? "v2 routes uncertain alignment to review" : "v2 overlays the registered image only", async ({ page, request }) => {
+    await page.goto("/");
+    await expect(page.getByText("API connected", { exact: true })).toBeVisible();
+    const images = page.locator(".image-comparison img");
+    await expect(images).toHaveCount(2);
+    const inputs: Buffer[] = [];
+    for (let i = 0; i < 2; i++) {
+      const src = await images.nth(i).evaluate((image: HTMLImageElement) => image.src);
+      inputs.push(flat ? await solidPng(page, i ? "red" : "blue") : await (await request.get(src)).body());
+    }
+    await page.getByRole("button", { name: "New case" }).click();
+    await page.getByLabel("Part ID").fill("PART-ALIGN");
+    await page.getByLabel("Revision").fill("REV-A");
+    await page.getByRole("button", { name: "Create case" }).click();
+    await expect(page.locator("#workspace-title")).toHaveText("PART-ALIGN");
+    for (const [i, label] of ["Upload reference", "Upload inspection"].entries()) {
+      await page.getByLabel(label).setInputFiles({
+        name: `sample-${i}.png`, mimeType: "image/png", buffer: inputs[i]!,
+      });
+      await expect(page.locator(".case-id")).toContainText(`State rev ${i + 2}`);
+    }
+    await page.getByRole("button", { name: "Run aligned inspection (v2)" }).click();
+    const overlay = page.getByRole("checkbox", { name: "Anomaly overlay" });
+    if (flat) {
+      await expect(page.getByRole("alert")).toContainText("Needs review");
+      await expect(page.getByRole("alert")).toContainText("ALIGNMENT_FAILED");
+      await expect(overlay).toBeDisabled();
+      await expect(page.locator(".case-id")).toContainText("State rev 3");
+    } else {
+      await expect(overlay).toBeChecked();
+      await expect(images.nth(1)).toHaveAttribute("src", /\/registered$/);
+      await expect(page.getByText("ANOMALY", { exact: true })).toBeVisible();
+      await overlay.uncheck();
+      await expect(images.nth(1)).not.toHaveAttribute("src", /\/registered$/);
+    }
+  });
+}
