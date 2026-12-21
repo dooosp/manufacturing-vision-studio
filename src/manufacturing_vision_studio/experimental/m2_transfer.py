@@ -41,6 +41,7 @@ TRAIN_VIEWS = (
 )
 EXTRA = ("gamma_0.8", "gamma_1.2", "rising", "falling", "vertical_5", "noise_5")
 ALL_VIEWS = ("original", *PROBES, *EXTRA)
+MIXED = ("dim_soft", "bright_motion", "roll_gamma", "warm_jpeg")
 
 
 def _power(image: np.ndarray, exponent: float) -> np.ndarray:
@@ -90,6 +91,26 @@ def camera(rgb: np.ndarray, mode: str) -> np.ndarray:
         # One reproducible monochrome sensor pattern shared across frames.
         noise = np.random.default_rng(27).normal(0, 5, (*rgb.shape[:2], 1))
         return np.clip(rgb + noise, 0, 255).astype(np.uint8)
+    if mode == "dim_soft":
+        return np.asarray(cv.GaussianBlur(perturb(rgb, "90"), (11, 11), 1.2))
+    if mode == "bright_motion":
+        return perturb(perturb(rgb, "110"), "motion_5")
+    if mode == "roll_gamma":
+        height, width = rgb.shape[:2]
+        matrix = cv.getRotationMatrix2D(((width - 1) / 2, (height - 1) / 2), 3.0, 1.0)
+        view = cv.warpAffine(rgb, matrix, (width, height), borderMode=cv.BORDER_REPLICATE)
+        return _power(view, 1.05)
+    if mode == "warm_jpeg":
+        warm = np.clip(rgb * np.array([1.08, 1.0, 0.91], np.float32), 0, 255).astype(np.uint8)
+        ok, data = cv.imencode(
+            ".jpg", cv.cvtColor(warm, cv.COLOR_RGB2BGR), [cv.IMWRITE_JPEG_QUALITY, 70]
+        )
+        if not ok:
+            raise ValueError("Camera compression failed")
+        decoded = cv.imdecode(data, cv.IMREAD_COLOR)
+        if decoded is None or decoded.shape != rgb.shape:
+            raise ValueError("Unexpected camera decompression result")
+        return np.asarray(cv.cvtColor(decoded, cv.COLOR_BGR2RGB))
     raise ValueError("Unknown M2 camera view")
 
 
@@ -121,13 +142,13 @@ def _window(frame: np.ndarray) -> np.ndarray:
     return np.asarray(cv.cvtColor(frame[320:850, 300:724], cv.COLOR_RGB2GRAY))
 
 
-def _encode(item: tuple[np.ndarray, bool], *, training: bool) -> Frame:
+def _encode(item: tuple[np.ndarray, bool], *, training: bool, views: tuple[str, ...]) -> Frame:
     raw, ng = item
     digest = hashlib.sha256(raw.tobytes()).hexdigest()
     # The reviewed flag in Entry describes the incompatible square-input route.
     old = {}
     new = {}
-    for mode in ("original",) if training else ALL_VIEWS:
+    for mode in ("original",) if training else views:
         rgb = camera(raw, mode)
         old[mode] = Entry(digest, ng, contour_features(rgb), True)
         if training:
@@ -144,10 +165,12 @@ def _worker() -> None:
     cv.setNumThreads(1)
 
 
-def _frames(root: Path, training: bool, workers: int) -> Iterator[Frame]:
+def _frames(
+    root: Path, training: bool, workers: int, views: tuple[str, ...] = ALL_VIEWS
+) -> Iterator[Frame]:
     from functools import partial
 
-    encode = partial(_encode, training=training)
+    encode = partial(_encode, training=training, views=views)
     stream = images(root, "Train" if training else "Test")
     if workers == 1:
         yield from map(encode, stream)
@@ -246,17 +269,39 @@ def paired(rows: list[Entry], labels: np.ndarray, d: Decisions) -> dict[str, Any
     }
 
 
-def study(root: Path, workers: int = 1) -> dict[str, Any]:
+def reference_shift(source: dict[str, Frame]) -> dict[str, Any]:
+    """Re-fit on lower reference levels and evaluate the remaining Train photos.
+
+    Reference brightness is a proxy. The camera exposure metadata and physical
+    part identities are unknown. This never changes the publisher-test models.
+    """
+    fitting = {k: v for k, v in source.items() if not v.bright}
+    target = [v for v in source.values() if v.bright]
+    if not target:
+        raise ValueError("Missing bright-reference group")
+    models, development, _ = develop(fitting)
+    rows = [v.baseline["original"] for v in target]
+    old = votes(models.previous, rows)
+    new = votes(models.current, [v.candidate["original"] for v in target])
+    decisions = decide(old, new, models.old_limit, models.limit)
+    return {
+        "development": development,
+        "comparison": paired(rows, np.array([r.ng for r in rows]), decisions),
+    }
+
+
+def study(root: Path, workers: int = 1, *, extended: bool = False) -> dict[str, Any]:
     if not 1 <= workers <= 8:
         raise ValueError("Expected 1 to 8 workers")
     source = index(_frames(root, True, workers), set())
     models, development, train = develop(source)
-    test = index(_frames(root, False, workers), set(source))
+    views = (*ALL_VIEWS, *MIXED) if extended else ALL_VIEWS
+    test = index(_frames(root, False, workers, views), set(source))
     rows = [v.baseline["original"] for v in test.values()]
     labels = np.array([r.ng for r in rows])
     modes = {}
     results = []
-    for mode in ALL_VIEWS:
+    for mode in views:
         old = votes(models.previous, [v.baseline[mode] for v in test.values()])
         new = votes(models.current, [v.candidate[mode] for v in test.values()])
         d = decide(old, new, models.old_limit, models.limit)
@@ -264,7 +309,7 @@ def study(root: Path, workers: int = 1) -> dict[str, Any]:
         results.append(d)
         if mode == "original":
             original = old
-    return {
+    output: dict[str, Any] = {
         "protocol": "m2-transfer-2.7.0",
         "source": "Prastio & Indrawan (2026), M2 screw defect detection dataset, BODY V2",
         "doi": "https://doi.org/10.17632/2y6mcsyrpy.2",
@@ -276,10 +321,17 @@ def study(root: Path, workers: int = 1) -> dict[str, Any]:
         "unique_test": len(test),
         "overlap_pixels_exact": 0,
         "bright_reference_frames": sum(row.bright for row in test.values()),
-        "conditions": modes,
-        "stability": stability(labels, results),
+        "conditions": {k: modes[k] for k in ALL_VIEWS},
+        "stability": stability(labels, results[: len(ALL_VIEWS)]),
         "diagnosis": diagnose(train, models, rows, original),
     }
+    if extended:
+        output["follow_up"] = {
+            "mixed": {k: modes[k] for k in MIXED},
+            "all_views": stability(labels, results),
+            "train_only_reference_shift": reference_shift(source),
+        }
+    return output
 
 
 def stability(labels: np.ndarray, decisions: list[Decisions]) -> dict[str, Any]:

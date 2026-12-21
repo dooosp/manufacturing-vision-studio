@@ -110,7 +110,7 @@ def test_no_repeat_pixels_within_or_across_splits():
 def test_train_then_test_and_no_identifiers_in_output(tmp_path, monkeypatch):
     phases = []
 
-    def source(root, training, workers):
+    def source(root, training, workers, views=m.ALL_VIEWS):
         phases.append("train" if training else "test")
         for i in range(1000) if training else range(1000, 1010):
             yield fake(i, training)
@@ -141,3 +141,29 @@ def test_external_inputs_required_and_workers_bounded(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "argv", ["m2_transfer_study.py", "."])
     with pytest.raises(SystemExit):
         runpy.run_path("scripts/m2_transfer_study.py")["main"]()
+
+
+def test_combined_views_are_separate_and_preserve_geometry():
+    rgb = np.random.default_rng(11).integers(0, 256, (101, 96, 3), dtype=np.uint8)
+    assert not set(m.MIXED) & set(m.ALL_VIEWS)
+    mixed = [m.camera(rgb, k) for k in m.MIXED]
+    assert len({x.tobytes() for x in mixed}) == 4
+    assert all(x.shape == rgb.shape and x.dtype == rgb.dtype for x in mixed)
+
+
+def test_reference_shift_refits_without_any_bright_images(monkeypatch):
+    from dataclasses import replace
+
+    source = {f"PRIVATE-{i}": replace(fake(i, True), bright=i >= 1000) for i in range(1010)}
+    original = m.develop
+
+    def checked(fitting):
+        assert len(fitting) == 1000 and not any(v.bright for v in fitting.values())
+        return original(fitting)
+
+    monkeypatch.setattr(m, "develop", checked)
+    s = m.reference_shift(source)
+    assert s["development"]["train_originals"] == 1000
+    assert s["comparison"]["v27"]["requested"] == 10
+    with pytest.raises(ValueError):
+        m.reference_shift({})
