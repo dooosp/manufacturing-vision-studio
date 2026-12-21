@@ -1,0 +1,143 @@
+"""Synthetic checks for the supervised, aggregate-only M2 comparison."""
+
+import json
+import runpy
+import sys
+
+import numpy as np
+import pytest
+
+from manufacturing_vision_studio.experimental import m2_transfer as m
+from manufacturing_vision_studio.experimental.m2_body import Entry
+from manufacturing_vision_studio.experimental.m2_features import features
+
+
+def synthetic():
+    gray = np.full((530, 424), 242, np.uint8)
+    gray[172:355, 191:233] = 66
+    for y in range(180, 350, 22):
+        gray[y : y + 6, 183:241] = 63
+        gray[y + 2 : y + 4, 195:229] = 85
+    gray[355:397, 158:266] = 68
+    return gray
+
+
+def test_shoulder_has_independent_signal_without_the_fixture():
+    gray = synthetic()
+    x = features(gray)
+    assert x is not None and x.shape == (292,) and np.isfinite(x).all()
+    gray[460:] = 7
+    np.testing.assert_array_equal(features(gray), x)
+    gray[345:361, 167:176] = 58
+    y = features(gray)
+    assert y is not None
+    np.testing.assert_array_equal(x[:220], y[:220])
+    assert not np.array_equal(x[220:], y[220:])
+    assert features(gray.astype(float)) is features(gray[:-1]) is None
+    assert features(np.full_like(gray, 255)) is None
+    gray[345:] = 242
+    assert features(gray) is None
+
+
+def test_control_limits_count_distinct_originals_and_pool_strictly():
+    x = np.zeros((9, 200))
+    x[:, 0:2] = 0.90
+    assert m.grouped_limit(x) == 0.5
+    x[0, 2] = 0.80
+    assert m.grouped_limit(x) == 0.80
+    x = np.zeros_like(x)
+    x[0, :6] = 0.72
+    assert m.grouped_limit(x) == 0.72
+    x[0, 0] = np.nan
+    for invalid in (x, x[0], x[:, :12], x[1:], np.full_like(x, 1.1)):
+        with pytest.raises(ValueError):
+            m.grouped_limit(invalid)
+
+
+def test_decisions_preserve_exact_review_and_fallback_and_ties():
+    old = np.array([np.nan, 0.9, 0.1, 0.6, 0.8, 0.1, 0.85, 0.8])
+    new = np.array([1.0, np.nan, np.nan, 0.7, 0.55, 0.9, 0.1, 0.9])
+    d = m.decide(old, new, 0.6, 0.55)
+    assert d.automatic.tolist() == [False] + [True] * 7
+    assert np.flatnonzero(d.fallback).tolist() == [1, 2]
+    assert np.flatnonzero(d.current).tolist() == [1, 3, 5, 7]
+    labels = np.array([True] * 5 + [False] * 3)
+    rows = [Entry(str(i), bool(y), None, True) for i, y in enumerate(labels)]
+    result = m.paired(rows, labels, d)
+    assert [result[k] for k in ("recovered", "lost", "corrected", "introduced")] == [1, 1, 1, 1]
+    for version in ("v26", "v27"):
+        assert result[version]["automatic"] == 7 and result[version]["review_ng"] == 1
+    again = m.decide(old, old, 0.6, 0.6)
+    v = m.stability(labels, [d, again])["v27"]
+    assert v["defects_detected_every_time"] == 1
+    assert v["normals_alerted_at_least_once"] == 3
+    with pytest.raises(ValueError):
+        m.decide(old, new[:-1], 0.6, 0.55)
+
+
+def test_camera_changes_are_deterministic_and_do_not_mutate_inputs():
+    rgb = np.random.default_rng(17).integers(2, 242, (101, 96, 3), dtype=np.uint8)
+    original = rgb.copy()
+    views = [m.camera(rgb, k) for k in m.ALL_VIEWS]
+    assert len({x.tobytes() for x in views}) == 13
+    assert all(x.shape == rgb.shape and x.dtype == rgb.dtype for x in views)
+    np.testing.assert_array_equal(rgb, original)
+    np.testing.assert_array_equal(views[-1], m.camera(rgb, "noise_5"))
+    gray = synthetic()
+    assert len({m.augment(gray, k).tobytes() for k in m.TRAIN_VIEWS}) == 9
+    with pytest.raises(ValueError):
+        m.camera(rgb, "contrast")
+    with pytest.raises(ValueError):
+        m.augment(gray, "rising")
+
+
+def fake(i, training):
+    label = bool(i % 2)
+    key = f"PRIVATE-{i}"
+    row = Entry(key, label, np.full(128, float(label), np.float32), True)
+    old = {"original": row} if training else dict.fromkeys(m.ALL_VIEWS, row)
+    return m.Frame(old, dict.fromkeys(m.TRAIN_VIEWS if training else m.ALL_VIEWS, row), False)
+
+
+def test_no_repeat_pixels_within_or_across_splits():
+    r = fake(8, False)
+    with pytest.raises(ValueError):
+        m.index(iter([r, r]), set())
+    with pytest.raises(ValueError):
+        m.index(iter([r]), {"PRIVATE-8"})
+
+
+def test_train_then_test_and_no_identifiers_in_output(tmp_path, monkeypatch):
+    phases = []
+
+    def source(root, training, workers):
+        phases.append("train" if training else "test")
+        for i in range(1000) if training else range(1000, 1010):
+            yield fake(i, training)
+
+    def tracked_fit(rows):
+        assert all(int(r.digest.split("-")[1]) < 1000 for r in rows)
+        phases.append(len(rows))
+        return fit_model(rows)
+
+    fit_model = m.fit
+    monkeypatch.setattr(m, "_frames", source)
+    monkeypatch.setattr(m, "fit", tracked_fit)
+    result = m.study(tmp_path)
+    assert phases == ["train", 800, 7200, "test"]
+    assert "PRIVATE" not in json.dumps(result, allow_nan=False)
+    assert result["development"]["normal_controls"] == 100
+    assert len(result["conditions"]) == 13
+    assert result["conditions"]["original"]["v27"]["tp"] == 5
+    assert result["conditions"]["original"]["v27"]["fp"] == 0
+
+
+def test_external_inputs_required_and_workers_bounded(monkeypatch, tmp_path):
+    for workers in (0, 9):
+        with pytest.raises(ValueError):
+            m.study(tmp_path, workers)
+    with pytest.raises(ValueError):
+        m.study(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["m2_transfer_study.py", "."])
+    with pytest.raises(SystemExit):
+        runpy.run_path("scripts/m2_transfer_study.py")["main"]()
