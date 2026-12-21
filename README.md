@@ -11,10 +11,15 @@ explicit human disposition.
 
 검사 사진에서 차이가 난 위치를 설계 정보와 연결하고, 검토자가 판정과 이유를 기록하는 합성 이미지 데모입니다.
 
-## Why this project is different
+## When is a visual inspection reliable enough to automate?
 
-Most anomaly demos stop at a heatmap. Manufacturing Vision Studio preserves the
-full evidence chain:
+In a [comparison of 353 MVTec AD photographs](docs/evaluation/results/vision-comparison.json),
+v2.1 increased automatic coverage from 32 to 334 images. v2.2 kept that
+coverage and detected **44 of 119 defective screws**, up from 3. It missed
+every head and neck scratch at the primary threshold. I kept the new model
+in the [offline experiment](#screw-inspection-experiment).
+
+## How the demo records evidence
 
 ```text
 image → anomaly mask → engineering feature → CAD revision
@@ -231,6 +236,52 @@ uv run --frozen mvs-mvtec experiment "$DATA" --categories metal_nut screw grid \
   newly accepted images. A low automatic cost can hide high review volume.
   This test set was used previously. A fresh held-out dataset is needed for
   generalization claims.
+
+## Screw inspection experiment
+
+I aligned each screw along its shaft and measured the head, neck, threads
+and tip separately. A normal patch library captures surface variation.
+Contour distances and comparisons between adjacent thread periods help
+detect damage. Four grouped development folds selected the new regional
+features with the mean of the highest 0.1% of valid residuals.
+
+I split 320 normal screw views into 128 references, 96 development images
+and 96 calibration images. Both versions scored the same 119 defective
+and 41 good screws. The nut and grid paths stayed fixed.
+
+| Model and normal calibration percentile | Detected / 119 | Misses | False alarms / 41 | Image AUROC |
+| --- | ---: | ---: | ---: | ---: |
+| v2.1 at 95 | 3 | 116 | 3 | 0.5774 |
+| v2.2 at 95 | 44 | 75 | 1 | 0.9393 |
+| v2.1 at 90 | 18 | 101 | 5 | 0.5774 |
+| v2.2 at 90 | 86 | 33 | 3 | 0.9393 |
+
+At the primary 95th percentile, v2.2 found 19 tip and 25 thread defects.
+It missed all 49 head and neck scratches and lost all three previous
+detections. It fell short of the target of 60 detections with no lost
+hits and at most two false alarms. The 90th percentile exceeded that
+false alarm limit. Neither operating point qualified for adoption.
+AUROC measures ranking across thresholds. The test set was used in
+earlier experiments. Generalization requires independent evaluation.
+
+Use an external dataset and new external output filenames. Follow
+[the data policy](THIRD_PARTY_DATA.md) and pass the acknowledgement
+only after accepting the applicable terms.
+
+```sh
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.2 --phase development \
+  --categories screw --output "$OUT/dev.json" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.2 --phase regression \
+  --categories metal_nut screw grid --output "$OUT/regression.json" \
+  --acknowledge-noncommercial-license
+```
+
+[Aggregate measurements](docs/evaluation/results/vision-comparison.json)
+include transitions, defect types and costs. Source data © 2019 MVTec
+Software GmbH, [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad)
+under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Bergmann, Fauser, Sattlegger and Steger, CVPR 2019. No third-party images
+are bundled.
 
 ## Readiness language
 
