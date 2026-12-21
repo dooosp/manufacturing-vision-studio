@@ -13,12 +13,13 @@ explicit human disposition.
 
 ## When is a visual inspection reliable enough to automate?
 
-On the same [353 MVTec AD images](docs/evaluation/results/vision-lighting.json),
-v2.3 and v2.4 each made 334 automatic decisions. Screw detections rose
-from **76 to 96 of 119**, with one false alarm in 41 good screws. Only
-15 of the 20 new alerts peaked inside the annotated defect. Dimming the
-images by 10% produced 19 false alarms in v2.3 and zero in v2.4.
-The [lighting study](#lighting-and-regional-inspection) remains offline.
+On the same [353 MVTec AD images](docs/evaluation/results/vision-thread.json),
+v2.4 and v2.5 each made 334 automatic decisions. Detections rose from
+**28 to 38 of 46 thread defects**, with one false alarm among 41 good
+screws. A single proposed point landed inside the damage on **29 of 46**
+images, up from 18. I refined the location rule after inspecting mistakes.
+The [thread study](#thread-detection-and-localization) runs offline on
+a reused benchmark and needs independent validation.
 
 ## How the demo records evidence
 
@@ -464,6 +465,124 @@ uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.4 --phase regression
   --categories screw metal_nut grid --output "$OUT/regression24.json" \
   --acknowledge-noncommercial-license
 uv run --frozen python scripts/lighting_stress.py "$DATA" --workers 4 \
+  --acknowledge-noncommercial-license
+```
+
+## Thread detection and localization
+
+A scratch on a thread can trigger an alert far from the actual damage. I
+therefore checked image decisions and one proposed inspection point
+separately, in the original camera coordinates.
+
+### Why v2.4 missed 18 cases
+
+The earlier detector averaged evidence over broad patches. Its periodic
+check required an adjacent turn on both sides. In 12 of the 18 misses
+that check covered less than half the annotation. It had no overlap in
+six. Other features still covered the surface. All 18 had some mask
+overlap but the thread score never crossed its alert threshold.
+
+Three other images triggered new v2.4 alerts at the wrong location.
+The neck won twice and the tip once. In all three, the highest patch
+within the thread region landed on the annotation, but the broader
+decision picked a different region. This observation motivated the
+follow-up. The model receives no defect type or truth mask at inference.
+
+### Method and selection
+
+I used the 66-pixel nominal pitch of this screw profile to match the
+groove positions of normal references. A single translation aligns each
+reference across the thread. A second comparison checks adjacent turns,
+including one-sided matches near the ends. I pool evidence that persists
+across neighboring patches and account for local variation on normal
+metal. The input needs the same profile and a visible background.
+
+I kept the original 128 reference, 96 development and 96 calibration
+images. Four source-grouped folds compared five feature combinations.
+The selected one found 161 of 192 synthetic defects, locating 159,
+with three false alarms among 288 controls. It uses the original twelve
+lighting and rotation probes to calibrate the additional alarm. Five of
+the 96 normal calibration images already triggered v2.4. They count as
+false alarms but cannot incur an additional one. The new threshold covers
+the largest development control and all previously clear calibration
+images and variants. Unscorable synthetic controls are counted separately.
+
+### One proposed point per alert
+
+For the comparison I defined the v2.4 point as the residual maximum for
+a carried alert and the winning region peak for a context-only alert.
+Using the context peak alone would give 13 hits on 46 defects. The residual
+maximum alone would give 19. The paired baseline gives 18.
+A correct location requires a positive image decision and the proposed
+point inside the official mask. A miss earns zero. Pixel F1 measures
+mask overlap separately.
+
+| Same test images | v2.4 | v2.5 |
+| --- | ---: | ---: |
+| Thread side alerts / 23 | 12 | 19 |
+| Thread top alerts / 23 | 16 | 19 |
+| All thread alerts / 46 | 28 | 38 |
+| Located thread defects / 46 | 18 | 29 |
+| On target among thread alerts | 18/28 | 29/38 |
+| Thread mask F1 on 46 defective images | 0.296 | 0.410 |
+| All screw defects flagged / 119 | 96 | 106 |
+| False alarms / 41 good screws | 1 | 1 |
+| Automatic decisions across three categories / 353 | 334 | 334 |
+
+### What changed after the first run
+
+The first location policy found 26 of 46, losing four previously correct
+points. I then preserved the carried locations. For a context-only alert,
+the normal patch peak and phase evidence must agree within one pitch
+along the shaft. Above normal q95 the detector can point to that patch.
+Weaker evidence above the normal median may only move a nearby point,
+within one pitch plus the context half-width. After two neck points
+moved incorrectly, I required the center to sit inside both
+thread regions. One neck scratch still lost its location under four
+lighting changes. I then required the entire 13 by 13 pooling window
+to fit the shared region before moving an alert. These changes were
+made after reviewing results. Alert thresholds, image decisions and
+masks stayed fixed across revisions.
+
+On the original images the final rule corrected the three old off-target
+alerts and located eight of the ten new detections. It lost no previously
+correct points. Eight thread defects were missed and nine other alerts
+pointed outside the annotation. These masks can contain several marks.
+A point inside the mask does not verify every damaged turn.
+
+Across the original and eleven synthetic changes, both versions made
+160 automatic decisions per condition with the same zero or one false
+alarm. v2.5 found 104 to 107 of 119 screw defects. On the 46 damaged
+threads it found 37 to 39 and located 27 to 30. No previously correct
+point was lost against the matched v2.4 view. These are repeated views
+of 160 images. The extra comparison costs time. In this local regression
+run, screw latency at the 95th percentile rose from 148.9 to 191.3 ms,
+excluding training, decoding and the location audit.
+
+With that rule fixed, I tried six further lighting changes. Gains of
+92% and 108%, gamma exponents of 0.9 and 1.1, a reversed gradient
+and a diagonal gradient gave 36 to 40 alerts and 27 to 31 correct
+points on the 46 damaged threads. All six kept the same false alarms
+and review counts as their paired baselines. No previous hit or
+correct point was lost. The aggregate file includes each transform.
+All tests reuse the original parts.
+
+The [aggregates and revision history](docs/evaluation/results/vision-thread.json)
+cover a reused diagnostic benchmark. Independent captures are needed.
+Source [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad),
+© 2019 MVTec Software GmbH, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Bergmann et al., CVPR 2019. See the [data policy](THIRD_PARTY_DATA.md).
+After accepting the applicable terms, use a local external copy and
+new output filenames in a separate external directory.
+
+```sh
+uv run --frozen python scripts/thread_diagnosis.py "$DATA" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.5 --phase development \
+  --categories screw --output "$OUT/dev25.json" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.5 --phase regression \
+  --categories screw metal_nut grid --output "$OUT/regression25.json" \
+  --acknowledge-noncommercial-license
+uv run --frozen python scripts/thread_stress.py "$DATA" --workers 4 \
   --acknowledge-noncommercial-license
 ```
 

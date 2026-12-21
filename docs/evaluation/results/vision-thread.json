@@ -1,0 +1,2749 @@
+{
+  "source": "MVTec AD, © 2019 MVTec Software GmbH",
+  "source_url": "https://www.mvtec.com/research-teaching/datasets/mvtec-ad",
+  "license": "CC-BY-NC-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "scope": "Reused diagnostic benchmark. No independent generalization claim.",
+  "code_commit": "7cee7dac289b8e3b1228dca7215be74087ad5a50",
+  "run_sha256": "5cc27ef5d6fedc9d54ba141b8cd68471039e992c02f0ed83b485d97b735f0adb",
+  "sensitivity_sha256": "59db6d10e045a700bd973d32a51f5274aabfe805310aeb9056c644d9ca92d00f",
+  "config_sha256": "a8d375dcb9705337c41919927fc486377c5609c9d701330cf374d669bcf15aaa",
+  "protocol": {
+    "protocol": "thread-phase-2.5.3",
+    "baseline": "screw-context-2.4.1",
+    "geometry": {
+      "references": 6,
+      "shortlist": 3,
+      "min_calibration": 40,
+      "max_scale_delta": 0.12,
+      "min_overlap": 0.65,
+      "min_iou": 0.78,
+      "min_margin": 0.002,
+      "min_sharpness": 2.5,
+      "pose_size": 224,
+      "top_fraction": 0.001,
+      "pixel_floor": 9.0,
+      "reference_quantile": 0.998,
+      "latency_budget_ms": 2000.0
+    },
+    "arm": "area",
+    "period_px": 66.0,
+    "step": 2,
+    "replacement_support_window": [
+      13,
+      13
+    ],
+    "position_scope": "Post hoc axial agreement and full window support after location errors.",
+    "primary": "Keep v2.4 alerts. Check additional risk on previously clear normals.",
+    "position": "Preserve carryovers. Confirm a context location by axial agreement."
+  },
+  "notes": [
+    "Primary cost key 10. Location requires an alert and a single point in truth.",
+    "Carryover alerts use the residual maximum. Context alerts use their region peak.",
+    "Image masks and single-point localization are evaluated separately.",
+    "Non-screw decisions are shared. Latency excludes decoding, training and audit."
+  ],
+  "development": {
+    "groups": 96,
+    "folds": 4,
+    "arms": {
+      "phase": {
+        "hits": 123,
+        "located": 121,
+        "false_alarms": 3,
+        "reviews": 0,
+        "counts": {
+          "flank": 77,
+          "flank_located": 77,
+          "face": 46,
+          "face_located": 44,
+          "normal": 1,
+          "geometry": 1,
+          "light": 1
+        },
+        "utility": 350
+      },
+      "repeat": {
+        "hits": 69,
+        "located": 66,
+        "false_alarms": 6,
+        "reviews": 0,
+        "counts": {
+          "flank": 48,
+          "flank_located": 47,
+          "face": 21,
+          "face_located": 19,
+          "normal": 2,
+          "geometry": 2,
+          "light": 2
+        },
+        "utility": 171
+      },
+      "joint": {
+        "hits": 156,
+        "located": 155,
+        "false_alarms": 3,
+        "reviews": 0,
+        "counts": {
+          "flank": 89,
+          "flank_located": 89,
+          "face": 67,
+          "face_located": 66,
+          "normal": 1,
+          "geometry": 1,
+          "light": 1
+        },
+        "utility": 451
+      },
+      "local": {
+        "hits": 153,
+        "located": 152,
+        "false_alarms": 3,
+        "reviews": 0,
+        "counts": {
+          "flank": 88,
+          "flank_located": 88,
+          "face": 65,
+          "face_located": 64,
+          "normal": 1,
+          "geometry": 1,
+          "light": 1
+        },
+        "utility": 442
+      },
+      "area": {
+        "hits": 161,
+        "located": 159,
+        "false_alarms": 3,
+        "reviews": 0,
+        "counts": {
+          "flank": 88,
+          "flank_located": 88,
+          "face": 73,
+          "face_located": 71,
+          "normal": 1,
+          "geometry": 1,
+          "light": 1
+        },
+        "utility": 464
+      }
+    },
+    "selected": "area"
+  },
+  "categories": [
+    {
+      "name": "metal_nut",
+      "n": 115,
+      "v2.4": {
+        "scored": {
+          "images": 97,
+          "positive_images": 78,
+          "negative_images": 19,
+          "image": {
+            "auroc": 0.6423751686909581,
+            "fpr_at_95_tpr": 0.9473684210526315
+          },
+          "pixel": {
+            "auroc": 0.7727937207955731,
+            "fpr_at_95_tpr": 0.7709287172082075,
+            "f1": 0.0373798815089969,
+            "tp": 83201,
+            "fp": 39133,
+            "fn": 4246111,
+            "valid_fraction": 0.5100965705869976,
+            "excluded_defect_pixels": 56144
+          }
+        },
+        "operating": {
+          "10": {
+            "tp": 28,
+            "fp": 1,
+            "tn": 18,
+            "fn": 50,
+            "review_defect": 15,
+            "review_good": 3,
+            "requested": 115,
+            "defects": 93,
+            "normal": 22,
+            "automatic": 97,
+            "automatic_rate": 0.8434782608695652,
+            "review": 18,
+            "review_rate": 0.1565217391304348,
+            "defect_review_rate": 0.16129032258064516,
+            "miss_rate_among_automatic_defects": 0.6410256410256411,
+            "false_positive_rate_among_automatic_normals": 0.05263157894736842,
+            "auto_false_alarms_per_normal": 0.045454545454545456,
+            "auto_detections_per_defect": 0.3010752688172043,
+            "cost_per_request_excluding_review": 4.356521739130435,
+            "missed_by_type": {
+              "bent": 14,
+              "color": 14,
+              "flip": 2,
+              "scratch": 20
+            }
+          },
+          "100": {
+            "tp": 35,
+            "fp": 3,
+            "tn": 16,
+            "fn": 43,
+            "review_defect": 15,
+            "review_good": 3,
+            "requested": 115,
+            "defects": 93,
+            "normal": 22,
+            "automatic": 97,
+            "automatic_rate": 0.8434782608695652,
+            "review": 18,
+            "review_rate": 0.1565217391304348,
+            "defect_review_rate": 0.16129032258064516,
+            "miss_rate_among_automatic_defects": 0.5512820512820513,
+            "false_positive_rate_among_automatic_normals": 0.15789473684210525,
+            "auto_false_alarms_per_normal": 0.13636363636363635,
+            "auto_detections_per_defect": 0.3763440860215054,
+            "cost_per_request_excluding_review": 37.417391304347824,
+            "missed_by_type": {
+              "bent": 11,
+              "color": 13,
+              "flip": 2,
+              "scratch": 17
+            }
+          }
+        },
+        "latency_ms": {
+          "n": 115,
+          "mean": 60.62219452072421,
+          "p05": 27.662382973358035,
+          "median": 63.82450019009411,
+          "p95": 74.19296596199274
+        }
+      },
+      "v2.5": {
+        "scored": {
+          "images": 97,
+          "positive_images": 78,
+          "negative_images": 19,
+          "image": {
+            "auroc": 0.6423751686909581,
+            "fpr_at_95_tpr": 0.9473684210526315
+          },
+          "pixel": {
+            "auroc": 0.7727937207955731,
+            "fpr_at_95_tpr": 0.7709287172082075,
+            "f1": 0.0373798815089969,
+            "tp": 83201,
+            "fp": 39133,
+            "fn": 4246111,
+            "valid_fraction": 0.5100965705869976,
+            "excluded_defect_pixels": 56144
+          }
+        },
+        "operating": {
+          "10": {
+            "tp": 28,
+            "fp": 1,
+            "tn": 18,
+            "fn": 50,
+            "review_defect": 15,
+            "review_good": 3,
+            "requested": 115,
+            "defects": 93,
+            "normal": 22,
+            "automatic": 97,
+            "automatic_rate": 0.8434782608695652,
+            "review": 18,
+            "review_rate": 0.1565217391304348,
+            "defect_review_rate": 0.16129032258064516,
+            "miss_rate_among_automatic_defects": 0.6410256410256411,
+            "false_positive_rate_among_automatic_normals": 0.05263157894736842,
+            "auto_false_alarms_per_normal": 0.045454545454545456,
+            "auto_detections_per_defect": 0.3010752688172043,
+            "cost_per_request_excluding_review": 4.356521739130435,
+            "missed_by_type": {
+              "bent": 14,
+              "color": 14,
+              "flip": 2,
+              "scratch": 20
+            }
+          },
+          "100": {
+            "tp": 35,
+            "fp": 3,
+            "tn": 16,
+            "fn": 43,
+            "review_defect": 15,
+            "review_good": 3,
+            "requested": 115,
+            "defects": 93,
+            "normal": 22,
+            "automatic": 97,
+            "automatic_rate": 0.8434782608695652,
+            "review": 18,
+            "review_rate": 0.1565217391304348,
+            "defect_review_rate": 0.16129032258064516,
+            "miss_rate_among_automatic_defects": 0.5512820512820513,
+            "false_positive_rate_among_automatic_normals": 0.15789473684210525,
+            "auto_false_alarms_per_normal": 0.13636363636363635,
+            "auto_detections_per_defect": 0.3763440860215054,
+            "cost_per_request_excluding_review": 37.417391304347824,
+            "missed_by_type": {
+              "bent": 11,
+              "color": 13,
+              "flip": 2,
+              "scratch": 17
+            }
+          }
+        },
+        "latency_ms": {
+          "n": 115,
+          "mean": 60.62219452072421,
+          "p05": 27.662382973358035,
+          "median": 63.82450019009411,
+          "p95": 74.19296596199274
+        }
+      }
+    },
+    {
+      "name": "screw",
+      "n": 160,
+      "v2.4": {
+        "scored": {
+          "images": 160,
+          "positive_images": 119,
+          "negative_images": 41,
+          "image": {
+            "auroc": 0.9665915146546423,
+            "fpr_at_95_tpr": 0.14634146341463414
+          },
+          "pixel": {
+            "auroc": 0.9171795593228965,
+            "fpr_at_95_tpr": 0.37770764087924746,
+            "f1": 0.41937237112185516,
+            "tp": 184800,
+            "fp": 278014,
+            "fn": 233703,
+            "valid_fraction": 0.15877874493598937,
+            "excluded_defect_pixels": 108
+          }
+        },
+        "operating": {
+          "10": {
+            "tp": 96,
+            "fp": 1,
+            "tn": 40,
+            "fn": 23,
+            "review_defect": 0,
+            "review_good": 0,
+            "requested": 160,
+            "defects": 119,
+            "normal": 41,
+            "automatic": 160,
+            "automatic_rate": 1.0,
+            "review": 0,
+            "review_rate": 0.0,
+            "defect_review_rate": 0.0,
+            "miss_rate_among_automatic_defects": 0.19327731092436976,
+            "false_positive_rate_among_automatic_normals": 0.024390243902439025,
+            "auto_false_alarms_per_normal": 0.024390243902439025,
+            "auto_detections_per_defect": 0.8067226890756303,
+            "cost_per_request_excluding_review": 1.44375,
+            "missed_by_type": {
+              "manipulated_front": 2,
+              "scratch_head": 1,
+              "scratch_neck": 2,
+              "thread_side": 11,
+              "thread_top": 7
+            }
+          },
+          "100": {
+            "tp": 115,
+            "fp": 6,
+            "tn": 35,
+            "fn": 4,
+            "review_defect": 0,
+            "review_good": 0,
+            "requested": 160,
+            "defects": 119,
+            "normal": 41,
+            "automatic": 160,
+            "automatic_rate": 1.0,
+            "review": 0,
+            "review_rate": 0.0,
+            "defect_review_rate": 0.0,
+            "miss_rate_among_automatic_defects": 0.03361344537815126,
+            "false_positive_rate_among_automatic_normals": 0.14634146341463414,
+            "auto_false_alarms_per_normal": 0.14634146341463414,
+            "auto_detections_per_defect": 0.9663865546218487,
+            "cost_per_request_excluding_review": 2.5375,
+            "missed_by_type": {
+              "thread_side": 2,
+              "thread_top": 2
+            }
+          }
+        },
+        "latency_ms": {
+          "n": 160,
+          "mean": 142.26505232363706,
+          "p05": 128.03908332716674,
+          "median": 145.01106191892177,
+          "p95": 148.87307920726016
+        }
+      },
+      "v2.5": {
+        "scored": {
+          "images": 160,
+          "positive_images": 119,
+          "negative_images": 41,
+          "image": {
+            "auroc": 0.9711006353761017,
+            "fpr_at_95_tpr": 0.07317073170731707
+          },
+          "pixel": {
+            "auroc": 0.9280796151278538,
+            "fpr_at_95_tpr": 0.35996765846114537,
+            "f1": 0.46308610471978096,
+            "tp": 221492,
+            "fp": 316596,
+            "fn": 197011,
+            "valid_fraction": 0.15877874493598937,
+            "excluded_defect_pixels": 108
+          }
+        },
+        "operating": {
+          "10": {
+            "tp": 106,
+            "fp": 1,
+            "tn": 40,
+            "fn": 13,
+            "review_defect": 0,
+            "review_good": 0,
+            "requested": 160,
+            "defects": 119,
+            "normal": 41,
+            "automatic": 160,
+            "automatic_rate": 1.0,
+            "review": 0,
+            "review_rate": 0.0,
+            "defect_review_rate": 0.0,
+            "miss_rate_among_automatic_defects": 0.1092436974789916,
+            "false_positive_rate_among_automatic_normals": 0.024390243902439025,
+            "auto_false_alarms_per_normal": 0.024390243902439025,
+            "auto_detections_per_defect": 0.8907563025210085,
+            "cost_per_request_excluding_review": 0.81875,
+            "missed_by_type": {
+              "manipulated_front": 2,
+              "scratch_head": 1,
+              "scratch_neck": 2,
+              "thread_side": 4,
+              "thread_top": 4
+            }
+          },
+          "100": {
+            "tp": 115,
+            "fp": 6,
+            "tn": 35,
+            "fn": 4,
+            "review_defect": 0,
+            "review_good": 0,
+            "requested": 160,
+            "defects": 119,
+            "normal": 41,
+            "automatic": 160,
+            "automatic_rate": 1.0,
+            "review": 0,
+            "review_rate": 0.0,
+            "defect_review_rate": 0.0,
+            "miss_rate_among_automatic_defects": 0.03361344537815126,
+            "false_positive_rate_among_automatic_normals": 0.14634146341463414,
+            "auto_false_alarms_per_normal": 0.14634146341463414,
+            "auto_detections_per_defect": 0.9663865546218487,
+            "cost_per_request_excluding_review": 2.5375,
+            "missed_by_type": {
+              "thread_side": 2,
+              "thread_top": 2
+            }
+          }
+        },
+        "latency_ms": {
+          "n": 160,
+          "mean": 179.36491898581153,
+          "p05": 163.26792682521045,
+          "median": 181.5056875348091,
+          "p95": 191.2851960165426
+        }
+      },
+      "calibration": {
+        "thresholds": {
+          "10": 3.5939828753471375,
+          "100": 2.224867820739746
+        },
+        "scratch": {
+          "primary": 3.5939828753471375,
+          "calibration_max": 2.166482925415039,
+          "control_max": 1.6041226387023926
+        },
+        "thread": {
+          "context": {
+            "development_max": [
+              0.5424143075942993,
+              0.6906784772872925,
+              8.216754913330078,
+              8.630966186523438
+            ],
+            "calibration_max": [
+              0.8114930391311646,
+              0.7889512777328491,
+              7.04205322265625,
+              5.025362968444824
+            ],
+            "development_scored": 288,
+            "unusable_perturbations": 0,
+            "calibration_scored": 96,
+            "ceilings": [
+              0.8114930391311646,
+              0.7889512777328491,
+              8.216754913330078,
+              8.630966186523438
+            ]
+          },
+          "development_groups": 96,
+          "modes": [
+            "original",
+            "rotation_5_deg",
+            "reflection",
+            "85",
+            "90",
+            "95",
+            "105",
+            "110",
+            "115",
+            "ramp",
+            "vertical_band",
+            "offset_band"
+          ],
+          "unscorable_controls": {
+            "115": 3
+          },
+          "controls": 1149,
+          "development_max": 3.205634355545044,
+          "normal_count": 96,
+          "normal_max": 8.544686317443848,
+          "already_flagged": 5,
+          "previously_clear_max": 3.6498472690582275,
+          "calibration_variants": 1056,
+          "unusable_variants": 4,
+          "inherited_variants_above_floor": 11,
+          "location_only_q95": 2.505184054374695,
+          "adjacent_median": 0.809795469045639,
+          "additional_alert_above": 3.9984781742095947
+        }
+      },
+      "lighting": {
+        "low": 190.0,
+        "target": 203.0,
+        "high": 220.0,
+        "dx": 10.857142857142858,
+        "dy": 14.285714285714286
+      },
+      "locations": {
+        "manipulated_front": {
+          "counts": {
+            "defects": 24,
+            "old_alerts": 22,
+            "alerts": 22,
+            "old_located": 20,
+            "located": 20,
+            "lost_locations": 0,
+            "gained_locations": 0,
+            "added_images": 0,
+            "added_on_target": 0,
+            "misplaced_fixed": 0,
+            "context_peak_only": 21,
+            "residual_peak_only": 20,
+            "old_tp": 34441,
+            "old_fp": 40984,
+            "old_fn": 43841,
+            "new_tp": 35591,
+            "new_fp": 41167,
+            "new_fn": 42691
+          },
+          "v2.4": {
+            "detected_per_defect": 0.9166666666666666,
+            "located_per_defect": 0.8333333333333334,
+            "located_per_alert": 0.9090909090909091,
+            "mask_f1": 0.4481383411295517,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              0.9499999999999993
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 0.9166666666666666,
+            "located_per_defect": 0.8333333333333334,
+            "located_per_alert": 0.9090909090909091,
+            "mask_f1": 0.45912022703818367,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              0.9499999999999993
+            ]
+          }
+        },
+        "other_defects": {
+          "counts": {
+            "defects": 73,
+            "old_alerts": 68,
+            "alerts": 68,
+            "old_located": 50,
+            "located": 50,
+            "lost_locations": 0,
+            "gained_locations": 0,
+            "added_images": 0,
+            "added_on_target": 0,
+            "misplaced_fixed": 0,
+            "context_peak_only": 65,
+            "residual_peak_only": 47,
+            "old_tp": 131592,
+            "old_fp": 128404,
+            "old_fn": 95944,
+            "new_tp": 132742,
+            "new_fp": 128766,
+            "new_fn": 94794
+          },
+          "v2.4": {
+            "detected_per_defect": 0.9315068493150684,
+            "located_per_defect": 0.684931506849315,
+            "located_per_alert": 0.7352941176470589,
+            "mask_f1": 0.5398291804435401,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              542.3856650995112
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 0.9315068493150684,
+            "located_per_defect": 0.684931506849315,
+            "located_per_alert": 0.7352941176470589,
+            "mask_f1": 0.5428632188514735,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              542.3856650995112
+            ]
+          }
+        },
+        "scratch_head": {
+          "counts": {
+            "defects": 24,
+            "old_alerts": 23,
+            "alerts": 23,
+            "old_located": 12,
+            "located": 12,
+            "lost_locations": 0,
+            "gained_locations": 0,
+            "added_images": 0,
+            "added_on_target": 0,
+            "misplaced_fixed": 0,
+            "context_peak_only": 22,
+            "residual_peak_only": 12,
+            "old_tp": 36197,
+            "old_fp": 47413,
+            "old_fn": 26142,
+            "new_tp": 36197,
+            "new_fp": 47442,
+            "new_fn": 26142
+          },
+          "v2.4": {
+            "detected_per_defect": 0.9583333333333334,
+            "located_per_defect": 0.5,
+            "located_per_alert": 0.5217391304347826,
+            "mask_f1": 0.4960225832311287,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              715.2997533627706
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 0.9583333333333334,
+            "located_per_defect": 0.5,
+            "located_per_alert": 0.5217391304347826,
+            "mask_f1": 0.4959240433489978,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              715.2997533627706
+            ]
+          }
+        },
+        "scratch_neck": {
+          "counts": {
+            "defects": 25,
+            "old_alerts": 23,
+            "alerts": 23,
+            "old_located": 18,
+            "located": 18,
+            "lost_locations": 0,
+            "gained_locations": 0,
+            "added_images": 0,
+            "added_on_target": 0,
+            "misplaced_fixed": 0,
+            "context_peak_only": 22,
+            "residual_peak_only": 15,
+            "old_tp": 60954,
+            "old_fp": 40007,
+            "old_fn": 25961,
+            "new_tp": 60954,
+            "new_fp": 40157,
+            "new_fn": 25961
+          },
+          "v2.4": {
+            "detected_per_defect": 0.92,
+            "located_per_defect": 0.72,
+            "located_per_alert": 0.782608695652174,
+            "mask_f1": 0.6488747897549447,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              315.5679004746216
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 0.92,
+            "located_per_defect": 0.72,
+            "located_per_alert": 0.782608695652174,
+            "mask_f1": 0.6483571420973695,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              315.5679004746216
+            ]
+          }
+        },
+        "thread_side": {
+          "counts": {
+            "defects": 23,
+            "old_alerts": 12,
+            "alerts": 19,
+            "old_located": 7,
+            "located": 14,
+            "lost_locations": 0,
+            "gained_locations": 7,
+            "added_images": 7,
+            "added_on_target": 6,
+            "misplaced_fixed": 1,
+            "old_tp": 15725,
+            "old_fp": 44287,
+            "old_fn": 51747,
+            "new_tp": 24686,
+            "new_fp": 56292,
+            "new_fn": 42786,
+            "context_peak_only": 5,
+            "residual_peak_only": 7
+          },
+          "v2.4": {
+            "detected_per_defect": 0.5217391304347826,
+            "located_per_defect": 0.30434782608695654,
+            "located_per_alert": 0.5833333333333334,
+            "mask_f1": 0.2466976247999749,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              176.7764811864667
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 0.8260869565217391,
+            "located_per_defect": 0.6086956521739131,
+            "located_per_alert": 0.7368421052631579,
+            "mask_f1": 0.3325833614011452,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              50.417721347455014
+            ]
+          }
+        },
+        "thread_all": {
+          "counts": {
+            "defects": 46,
+            "old_alerts": 28,
+            "alerts": 38,
+            "old_located": 18,
+            "located": 29,
+            "lost_locations": 0,
+            "gained_locations": 11,
+            "added_images": 10,
+            "added_on_target": 8,
+            "misplaced_fixed": 3,
+            "old_tp": 53208,
+            "old_fp": 114715,
+            "old_fn": 137867,
+            "new_tp": 88750,
+            "new_fp": 152868,
+            "new_fn": 102325,
+            "context_peak_only": 13,
+            "residual_peak_only": 19
+          },
+          "v2.4": {
+            "detected_per_defect": 0.6086956521739131,
+            "located_per_defect": 0.391304347826087,
+            "located_per_alert": 0.6428571428571429,
+            "mask_f1": 0.29642504972172545,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              292.2113980738662
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 0.8260869565217391,
+            "located_per_defect": 0.6304347826086957,
+            "located_per_alert": 0.7631578947368421,
+            "mask_f1": 0.41022156586771685,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              62.59511684037949
+            ]
+          }
+        },
+        "previous_misses": {
+          "counts": {
+            "defects": 18,
+            "old_alerts": 0,
+            "alerts": 10,
+            "old_located": 0,
+            "located": 8,
+            "lost_locations": 0,
+            "gained_locations": 8,
+            "added_images": 10,
+            "added_on_target": 8,
+            "misplaced_fixed": 0,
+            "old_tp": 9692,
+            "old_fp": 27792,
+            "old_fn": 59352,
+            "new_tp": 12746,
+            "new_fp": 29767,
+            "new_fn": 56298
+          },
+          "v2.4": {
+            "detected_per_defect": 0.0,
+            "located_per_defect": 0.0,
+            "located_per_alert": null,
+            "mask_f1": 0.1819615500150195,
+            "distance_px_on_alerts_median_p95": null
+          },
+          "v2.5": {
+            "detected_per_defect": 0.5555555555555556,
+            "located_per_defect": 0.4444444444444444,
+            "located_per_alert": 0.8,
+            "mask_f1": 0.2285109854155275,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              43.89249877842861
+            ]
+          }
+        },
+        "carried_alerts": {
+          "counts": {
+            "defects": 25,
+            "old_alerts": 25,
+            "alerts": 25,
+            "old_located": 18,
+            "located": 18,
+            "lost_locations": 0,
+            "gained_locations": 0,
+            "added_images": 0,
+            "added_on_target": 0,
+            "misplaced_fixed": 0,
+            "context_peak_only": 13,
+            "residual_peak_only": 18,
+            "old_tp": 41623,
+            "old_fp": 82913,
+            "old_fn": 67720,
+            "new_tp": 71176,
+            "new_fp": 118363,
+            "new_fn": 38167
+          },
+          "v2.4": {
+            "detected_per_defect": 1.0,
+            "located_per_defect": 0.72,
+            "located_per_alert": 0.72,
+            "mask_f1": 0.3559361892260528,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              61.16774523756689
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 1.0,
+            "located_per_defect": 0.72,
+            "located_per_alert": 0.72,
+            "mask_f1": 0.47628160946460474,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              61.16774523756689
+            ]
+          }
+        },
+        "v24_context_only": {
+          "counts": {
+            "defects": 3,
+            "old_alerts": 3,
+            "alerts": 3,
+            "old_located": 0,
+            "located": 3,
+            "lost_locations": 0,
+            "gained_locations": 3,
+            "added_images": 0,
+            "added_on_target": 0,
+            "misplaced_fixed": 3,
+            "context_peak_only": 0,
+            "residual_peak_only": 1,
+            "old_tp": 1893,
+            "old_fp": 4010,
+            "old_fn": 10795,
+            "new_tp": 4828,
+            "new_fp": 4738,
+            "new_fn": 7860
+          },
+          "v2.4": {
+            "detected_per_defect": 1.0,
+            "located_per_defect": 0.0,
+            "located_per_alert": 0.0,
+            "mask_f1": 0.20364692593190253,
+            "distance_px_on_alerts_median_p95": [
+              333.097583299549,
+              419.55553500589474
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 1.0,
+            "located_per_defect": 1.0,
+            "located_per_alert": 1.0,
+            "mask_f1": 0.433899523681136,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "thread_top": {
+          "counts": {
+            "defects": 23,
+            "old_alerts": 16,
+            "alerts": 19,
+            "old_located": 11,
+            "located": 15,
+            "lost_locations": 0,
+            "gained_locations": 4,
+            "added_images": 3,
+            "added_on_target": 2,
+            "misplaced_fixed": 2,
+            "context_peak_only": 8,
+            "residual_peak_only": 12,
+            "old_tp": 37483,
+            "old_fp": 70428,
+            "old_fn": 86120,
+            "new_tp": 64064,
+            "new_fp": 96576,
+            "new_fn": 59539
+          },
+          "v2.4": {
+            "detected_per_defect": 0.6956521739130435,
+            "located_per_defect": 0.4782608695652174,
+            "located_per_alert": 0.6875,
+            "mask_f1": 0.32380763150392633,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              269.5004269407219
+            ]
+          },
+          "v2.5": {
+            "detected_per_defect": 0.8260869565217391,
+            "located_per_defect": 0.6521739130434783,
+            "located_per_alert": 0.7894736842105263,
+            "mask_f1": 0.45076923618171777,
+            "distance_px_on_alerts_median_p95": [
+              0.0,
+              77.69589638043774
+            ]
+          }
+        }
+      },
+      "by_kind": {
+        "10": {
+          "good": {
+            "requested": 41,
+            "old_alerts": 1,
+            "alerts": 1,
+            "review": 0,
+            "alert_rate": 0.024390243902439025,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "manipulated_front": {
+            "requested": 24,
+            "old_alerts": 22,
+            "alerts": 22,
+            "review": 0,
+            "alert_rate": 0.9166666666666666,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "scratch_head": {
+            "requested": 24,
+            "old_alerts": 23,
+            "alerts": 23,
+            "review": 0,
+            "alert_rate": 0.9583333333333334,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "scratch_neck": {
+            "requested": 25,
+            "old_alerts": 23,
+            "alerts": 23,
+            "review": 0,
+            "alert_rate": 0.92,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "thread_side": {
+            "requested": 23,
+            "old_alerts": 12,
+            "alerts": 19,
+            "review": 0,
+            "alert_rate": 0.8260869565217391,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "thread_top": {
+            "requested": 23,
+            "old_alerts": 16,
+            "alerts": 19,
+            "review": 0,
+            "alert_rate": 0.8260869565217391,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          }
+        },
+        "100": {
+          "good": {
+            "requested": 41,
+            "old_alerts": 6,
+            "alerts": 6,
+            "review": 0,
+            "alert_rate": 0.14634146341463414,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "manipulated_front": {
+            "requested": 24,
+            "old_alerts": 24,
+            "alerts": 24,
+            "review": 0,
+            "alert_rate": 1.0,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "scratch_head": {
+            "requested": 24,
+            "old_alerts": 24,
+            "alerts": 24,
+            "review": 0,
+            "alert_rate": 1.0,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "scratch_neck": {
+            "requested": 25,
+            "old_alerts": 25,
+            "alerts": 25,
+            "review": 0,
+            "alert_rate": 1.0,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "thread_side": {
+            "requested": 23,
+            "old_alerts": 21,
+            "alerts": 21,
+            "review": 0,
+            "alert_rate": 0.9130434782608695,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          },
+          "thread_top": {
+            "requested": 23,
+            "old_alerts": 21,
+            "alerts": 21,
+            "review": 0,
+            "alert_rate": 0.9130434782608695,
+            "lost_true_positives": 0,
+            "prior_detections_deferred": 0
+          }
+        }
+      },
+      "primary_gate": {
+        "criteria": {
+          "same_reviews": true,
+          "no_new_false_alarms": true,
+          "no_lost_detections": true,
+          "more_detections": true
+        },
+        "met": true
+      },
+      "operating_point_sha256": "5229c18bc7abd7fa84e597b71163588fe0732ac80b973e64d8403c0fa20b7c92",
+      "sources": {
+        "clear": 53,
+        "retained": 94,
+        "added": 10,
+        "confirmed": 2,
+        "prior_neck": 2,
+        "adjacent": 1,
+        "prior_tip": 1
+      },
+      "thread_improved": true,
+      "split_sizes": {
+        "reference": 128,
+        "development": 96,
+        "calibration": 96
+      },
+      "transitions": {
+        "10": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 96,
+          "fn_to_fn": 13,
+          "fn_to_tp": 10
+        },
+        "100": {
+          "tn_to_tn": 35,
+          "fp_to_fp": 6,
+          "tp_to_tp": 115,
+          "fn_to_fn": 4
+        }
+      },
+      "revisions": [
+        {
+          "commit": "172a9dd59b5fd6abf38f32404a1e505d8f2bd952",
+          "run_sha256": "a54198c62ea38d1a6626cfa867f28eb43e7a4d8878441a6244a6aa53d3725060",
+          "thread_all": {
+            "alerts": 38,
+            "located": 26,
+            "lost_locations": 4
+          },
+          "other_defects": {
+            "alerts": 68,
+            "located": 48,
+            "lost_locations": 2
+          },
+          "v24_context_only": {
+            "alerts": 3,
+            "located": 1,
+            "lost_locations": 0
+          },
+          "previous_misses": {
+            "alerts": 10,
+            "located": 8,
+            "lost_locations": 0
+          },
+          "modes_with_location_losses": {
+            "thread": [
+              "original",
+              "rotation_5_deg",
+              "reflection",
+              "85",
+              "90",
+              "95",
+              "105",
+              "110",
+              "115",
+              "ramp",
+              "vertical_band",
+              "offset_band"
+            ],
+            "other_defects": [
+              "original",
+              "rotation_5_deg",
+              "reflection",
+              "85",
+              "90",
+              "95",
+              "105",
+              "110",
+              "115",
+              "ramp",
+              "vertical_band",
+              "offset_band"
+            ]
+          },
+          "sensitivity_sha256": "7707428cdf02c06ac5e12f5239d342fb1736eba1f50fd46586133f9c42822efb"
+        },
+        {
+          "commit": "b6bc6c4e580a6bbff88aee23d5e500d55b8a48a4",
+          "run_sha256": "7ef3602ee0dc1b9d1fda5f7015e648a61fceb5eead53436b25fa523598058e46",
+          "thread_all": {
+            "alerts": 38,
+            "located": 29,
+            "lost_locations": 0
+          },
+          "other_defects": {
+            "alerts": 68,
+            "located": 48,
+            "lost_locations": 2
+          },
+          "v24_context_only": {
+            "alerts": 3,
+            "located": 3,
+            "lost_locations": 0
+          },
+          "previous_misses": {
+            "alerts": 10,
+            "located": 8,
+            "lost_locations": 0
+          },
+          "modes_with_location_losses": {
+            "thread": [],
+            "other_defects": [
+              "original",
+              "rotation_5_deg",
+              "reflection",
+              "85",
+              "90",
+              "95",
+              "105",
+              "110",
+              "115",
+              "ramp",
+              "vertical_band",
+              "offset_band"
+            ]
+          },
+          "sensitivity_sha256": "882a35ea5b0100d63c2eea686d8998a9f7dbe33d90e96a6077924b58fe59a826"
+        },
+        {
+          "commit": "9780c82d02373bb01e17138e0a8ca5917a3fbc38",
+          "run_sha256": "a757062698e3ed8b6598465e28992d9c2c9a11de5289273195024127e48d09a0",
+          "thread_all": {
+            "alerts": 38,
+            "located": 29,
+            "lost_locations": 0
+          },
+          "other_defects": {
+            "alerts": 68,
+            "located": 50,
+            "lost_locations": 0
+          },
+          "v24_context_only": {
+            "alerts": 3,
+            "located": 3,
+            "lost_locations": 0
+          },
+          "previous_misses": {
+            "alerts": 10,
+            "located": 8,
+            "lost_locations": 0
+          },
+          "modes_with_location_losses": {
+            "thread": [],
+            "other_defects": [
+              "90",
+              "95",
+              "ramp",
+              "offset_band"
+            ]
+          },
+          "sensitivity_sha256": "fe7ca406017603a1b24b1cadb14edc22fe786f00510e1a41b30b3eeaa900b7d3"
+        },
+        {
+          "commit": "7cee7dac289b8e3b1228dca7215be74087ad5a50",
+          "run_sha256": "5cc27ef5d6fedc9d54ba141b8cd68471039e992c02f0ed83b485d97b735f0adb",
+          "thread_all": {
+            "alerts": 38,
+            "located": 29,
+            "lost_locations": 0
+          },
+          "other_defects": {
+            "alerts": 68,
+            "located": 50,
+            "lost_locations": 0
+          },
+          "v24_context_only": {
+            "alerts": 3,
+            "located": 3,
+            "lost_locations": 0
+          },
+          "previous_misses": {
+            "alerts": 10,
+            "located": 8,
+            "lost_locations": 0
+          },
+          "modes_with_location_losses": {
+            "thread": [],
+            "other_defects": []
+          },
+          "sensitivity_sha256": "59db6d10e045a700bd973d32a51f5274aabfe805310aeb9056c644d9ca92d00f"
+        }
+      ],
+      "sensitivity": {
+        "scope": "Paired views of the same inputs. A miss earns no location credit.",
+        "views": {
+          "original": {
+            "v2.4": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 96,
+              "manipulated_front": 22,
+              "fn": 23,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 12,
+              "thread_top": 16
+            },
+            "v2.5": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 106,
+              "manipulated_front": 22,
+              "fn": 13,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 19,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 96,
+              "fn_to_fn": 13,
+              "fn_to_tp": 10
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 106,
+              "fn_to_fn": 13
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 28,
+              "alerts": 38,
+              "old_located": 18,
+              "located": 29,
+              "lost_locations": 0,
+              "gained_locations": 11
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 68,
+              "alerts": 68,
+              "old_located": 50,
+              "located": 50,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "rotation_5_deg": {
+            "v2.4": {
+              "tn": 41,
+              "tp": 95,
+              "manipulated_front": 22,
+              "fn": 24,
+              "scratch_head": 22,
+              "scratch_neck": 23,
+              "thread_side": 11,
+              "thread_top": 17
+            },
+            "v2.5": {
+              "tn": 41,
+              "tp": 104,
+              "manipulated_front": 22,
+              "fn": 15,
+              "scratch_head": 22,
+              "scratch_neck": 23,
+              "thread_side": 18,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 41,
+              "tp_to_tp": 95,
+              "fn_to_fn": 15,
+              "fn_to_tp": 9
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_tn": 1,
+              "tp_to_tp": 104,
+              "fn_to_fn": 13,
+              "tp_to_fn": 2
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 28,
+              "alerts": 37,
+              "old_located": 18,
+              "located": 27,
+              "lost_locations": 0,
+              "gained_locations": 9
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 67,
+              "alerts": 67,
+              "old_located": 47,
+              "located": 47,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "reflection": {
+            "v2.4": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 96,
+              "manipulated_front": 22,
+              "fn": 23,
+              "scratch_head": 23,
+              "scratch_neck": 24,
+              "thread_side": 10,
+              "thread_top": 17
+            },
+            "v2.5": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 106,
+              "manipulated_front": 22,
+              "fn": 13,
+              "scratch_head": 23,
+              "scratch_neck": 24,
+              "thread_side": 18,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 96,
+              "fn_to_fn": 13,
+              "fn_to_tp": 10
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 105,
+              "fn_to_fn": 12,
+              "fn_to_tp": 1,
+              "tp_to_fn": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 27,
+              "alerts": 37,
+              "old_located": 17,
+              "located": 28,
+              "lost_locations": 0,
+              "gained_locations": 11
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 69,
+              "alerts": 69,
+              "old_located": 53,
+              "located": 53,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "85": {
+            "v2.4": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 95,
+              "manipulated_front": 22,
+              "fn": 24,
+              "scratch_head": 23,
+              "scratch_neck": 24,
+              "thread_side": 11,
+              "thread_top": 15
+            },
+            "v2.5": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 107,
+              "manipulated_front": 22,
+              "fn": 12,
+              "scratch_head": 23,
+              "scratch_neck": 24,
+              "thread_side": 19,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 95,
+              "fn_to_fn": 12,
+              "fn_to_tp": 12
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 106,
+              "fn_to_fn": 12,
+              "fn_to_tp": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 26,
+              "alerts": 38,
+              "old_located": 18,
+              "located": 30,
+              "lost_locations": 0,
+              "gained_locations": 12
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 69,
+              "alerts": 69,
+              "old_located": 50,
+              "located": 50,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "90": {
+            "v2.4": {
+              "tn": 41,
+              "tp": 94,
+              "manipulated_front": 22,
+              "fn": 25,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 11,
+              "thread_top": 15
+            },
+            "v2.5": {
+              "tn": 41,
+              "tp": 105,
+              "manipulated_front": 22,
+              "fn": 14,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 18,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 41,
+              "tp_to_tp": 94,
+              "fn_to_fn": 14,
+              "fn_to_tp": 11
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_tn": 1,
+              "tp_to_tp": 105,
+              "fn_to_fn": 13,
+              "tp_to_fn": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 26,
+              "alerts": 37,
+              "old_located": 18,
+              "located": 29,
+              "lost_locations": 0,
+              "gained_locations": 11
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 68,
+              "alerts": 68,
+              "old_located": 48,
+              "located": 48,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "95": {
+            "v2.4": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 94,
+              "manipulated_front": 22,
+              "fn": 25,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 11,
+              "thread_top": 15
+            },
+            "v2.5": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 105,
+              "manipulated_front": 22,
+              "fn": 14,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 18,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 94,
+              "fn_to_fn": 14,
+              "fn_to_tp": 11
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 105,
+              "fn_to_fn": 13,
+              "tp_to_fn": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 26,
+              "alerts": 37,
+              "old_located": 18,
+              "located": 29,
+              "lost_locations": 0,
+              "gained_locations": 11
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 68,
+              "alerts": 68,
+              "old_located": 53,
+              "located": 53,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "105": {
+            "v2.4": {
+              "tn": 41,
+              "tp": 96,
+              "manipulated_front": 22,
+              "fn": 23,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 11,
+              "thread_top": 17
+            },
+            "v2.5": {
+              "tn": 41,
+              "tp": 106,
+              "manipulated_front": 22,
+              "fn": 13,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 19,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 41,
+              "tp_to_tp": 96,
+              "fn_to_fn": 13,
+              "fn_to_tp": 10
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_tn": 1,
+              "tp_to_tp": 106,
+              "fn_to_fn": 13
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 28,
+              "alerts": 38,
+              "old_located": 18,
+              "located": 29,
+              "lost_locations": 0,
+              "gained_locations": 11
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 68,
+              "alerts": 68,
+              "old_located": 50,
+              "located": 50,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "110": {
+            "v2.4": {
+              "tn": 41,
+              "tp": 95,
+              "manipulated_front": 22,
+              "fn": 24,
+              "scratch_head": 23,
+              "scratch_neck": 24,
+              "thread_side": 11,
+              "thread_top": 15
+            },
+            "v2.5": {
+              "tn": 41,
+              "tp": 107,
+              "manipulated_front": 22,
+              "fn": 12,
+              "scratch_head": 23,
+              "scratch_neck": 24,
+              "thread_side": 19,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 41,
+              "tp_to_tp": 95,
+              "fn_to_fn": 12,
+              "fn_to_tp": 12
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_tn": 1,
+              "tp_to_tp": 106,
+              "fn_to_fn": 12,
+              "fn_to_tp": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 26,
+              "alerts": 38,
+              "old_located": 18,
+              "located": 30,
+              "lost_locations": 0,
+              "gained_locations": 12
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 69,
+              "alerts": 69,
+              "old_located": 49,
+              "located": 49,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "115": {
+            "v2.4": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 93,
+              "manipulated_front": 22,
+              "fn": 26,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 10,
+              "thread_top": 15
+            },
+            "v2.5": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 105,
+              "manipulated_front": 22,
+              "fn": 14,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 18,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 93,
+              "fn_to_fn": 14,
+              "fn_to_tp": 12
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 105,
+              "fn_to_fn": 13,
+              "tp_to_fn": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 25,
+              "alerts": 37,
+              "old_located": 18,
+              "located": 29,
+              "lost_locations": 0,
+              "gained_locations": 11
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 68,
+              "alerts": 68,
+              "old_located": 50,
+              "located": 50,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "ramp": {
+            "v2.4": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 96,
+              "manipulated_front": 22,
+              "fn": 23,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 11,
+              "thread_top": 17
+            },
+            "v2.5": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 107,
+              "manipulated_front": 22,
+              "fn": 12,
+              "scratch_head": 23,
+              "scratch_neck": 23,
+              "thread_side": 19,
+              "thread_top": 20
+            },
+            "paired": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 96,
+              "fn_to_fn": 12,
+              "fn_to_tp": 11
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 106,
+              "fn_to_fn": 12,
+              "fn_to_tp": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 28,
+              "alerts": 39,
+              "old_located": 18,
+              "located": 29,
+              "lost_locations": 0,
+              "gained_locations": 11
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 68,
+              "alerts": 68,
+              "old_located": 50,
+              "located": 50,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "vertical_band": {
+            "v2.4": {
+              "tn": 41,
+              "tp": 98,
+              "manipulated_front": 22,
+              "fn": 21,
+              "scratch_head": 23,
+              "scratch_neck": 24,
+              "thread_side": 12,
+              "thread_top": 17
+            },
+            "v2.5": {
+              "tn": 41,
+              "tp": 106,
+              "manipulated_front": 22,
+              "fn": 13,
+              "scratch_head": 23,
+              "scratch_neck": 24,
+              "thread_side": 18,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 41,
+              "tp_to_tp": 98,
+              "fn_to_fn": 13,
+              "fn_to_tp": 8
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_tn": 1,
+              "tp_to_tp": 105,
+              "fn_to_fn": 12,
+              "fn_to_tp": 1,
+              "tp_to_fn": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 29,
+              "alerts": 37,
+              "old_located": 19,
+              "located": 27,
+              "lost_locations": 0,
+              "gained_locations": 8
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 69,
+              "alerts": 69,
+              "old_located": 50,
+              "located": 50,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          },
+          "offset_band": {
+            "v2.4": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 97,
+              "manipulated_front": 23,
+              "fn": 22,
+              "scratch_head": 22,
+              "scratch_neck": 24,
+              "thread_side": 12,
+              "thread_top": 16
+            },
+            "v2.5": {
+              "tn": 40,
+              "fp": 1,
+              "tp": 107,
+              "manipulated_front": 23,
+              "fn": 12,
+              "scratch_head": 22,
+              "scratch_neck": 24,
+              "thread_side": 19,
+              "thread_top": 19
+            },
+            "paired": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 97,
+              "fn_to_fn": 12,
+              "fn_to_tp": 10
+            },
+            "vs_original": {
+              "tn_to_tn": 40,
+              "fp_to_fp": 1,
+              "tp_to_tp": 105,
+              "fn_to_tp": 2,
+              "fn_to_fn": 11,
+              "tp_to_fn": 1
+            },
+            "thread": {
+              "defects": 46,
+              "old_alerts": 28,
+              "alerts": 38,
+              "old_located": 19,
+              "located": 28,
+              "lost_locations": 0,
+              "gained_locations": 9
+            },
+            "other_defects": {
+              "defects": 73,
+              "old_alerts": 69,
+              "alerts": 69,
+              "old_located": 52,
+              "located": 52,
+              "lost_locations": 0,
+              "gained_locations": 0
+            }
+          }
+        },
+        "note": "Numeric modes are percentages of input brightness. The ramp runs from 90% to 110%. Zero counts can be omitted."
+      }
+    },
+    {
+      "name": "grid",
+      "n": 78,
+      "v2.4": {
+        "scored": {
+          "images": 77,
+          "positive_images": 57,
+          "negative_images": 20,
+          "image": {
+            "auroc": 1.0,
+            "fpr_at_95_tpr": 0.0
+          },
+          "pixel": {
+            "auroc": 0.9908916397817006,
+            "fpr_at_95_tpr": 0.03891777887508163,
+            "f1": 0.562771834295462,
+            "tp": 473252,
+            "fp": 646786,
+            "fn": 88571,
+            "valid_fraction": 0.9797811879740133,
+            "excluded_defect_pixels": 3121
+          }
+        },
+        "operating": {
+          "10": {
+            "tp": 57,
+            "fp": 1,
+            "tn": 19,
+            "fn": 0,
+            "review_defect": 0,
+            "review_good": 1,
+            "requested": 78,
+            "defects": 57,
+            "normal": 21,
+            "automatic": 77,
+            "automatic_rate": 0.9871794871794872,
+            "review": 1,
+            "review_rate": 0.01282051282051282,
+            "defect_review_rate": 0.0,
+            "miss_rate_among_automatic_defects": 0.0,
+            "false_positive_rate_among_automatic_normals": 0.05,
+            "auto_false_alarms_per_normal": 0.047619047619047616,
+            "auto_detections_per_defect": 1.0,
+            "cost_per_request_excluding_review": 0.01282051282051282,
+            "missed_by_type": {}
+          },
+          "100": {
+            "tp": 57,
+            "fp": 2,
+            "tn": 18,
+            "fn": 0,
+            "review_defect": 0,
+            "review_good": 1,
+            "requested": 78,
+            "defects": 57,
+            "normal": 21,
+            "automatic": 77,
+            "automatic_rate": 0.9871794871794872,
+            "review": 1,
+            "review_rate": 0.01282051282051282,
+            "defect_review_rate": 0.0,
+            "miss_rate_among_automatic_defects": 0.0,
+            "false_positive_rate_among_automatic_normals": 0.1,
+            "auto_false_alarms_per_normal": 0.09523809523809523,
+            "auto_detections_per_defect": 1.0,
+            "cost_per_request_excluding_review": 0.02564102564102564,
+            "missed_by_type": {}
+          }
+        },
+        "latency_ms": {
+          "n": 78,
+          "mean": 174.47702349044192,
+          "p05": 170.58013287605718,
+          "median": 175.4659165162593,
+          "p95": 186.4647105219774
+        }
+      },
+      "v2.5": {
+        "scored": {
+          "images": 77,
+          "positive_images": 57,
+          "negative_images": 20,
+          "image": {
+            "auroc": 1.0,
+            "fpr_at_95_tpr": 0.0
+          },
+          "pixel": {
+            "auroc": 0.9908916397817006,
+            "fpr_at_95_tpr": 0.03891777887508163,
+            "f1": 0.562771834295462,
+            "tp": 473252,
+            "fp": 646786,
+            "fn": 88571,
+            "valid_fraction": 0.9797811879740133,
+            "excluded_defect_pixels": 3121
+          }
+        },
+        "operating": {
+          "10": {
+            "tp": 57,
+            "fp": 1,
+            "tn": 19,
+            "fn": 0,
+            "review_defect": 0,
+            "review_good": 1,
+            "requested": 78,
+            "defects": 57,
+            "normal": 21,
+            "automatic": 77,
+            "automatic_rate": 0.9871794871794872,
+            "review": 1,
+            "review_rate": 0.01282051282051282,
+            "defect_review_rate": 0.0,
+            "miss_rate_among_automatic_defects": 0.0,
+            "false_positive_rate_among_automatic_normals": 0.05,
+            "auto_false_alarms_per_normal": 0.047619047619047616,
+            "auto_detections_per_defect": 1.0,
+            "cost_per_request_excluding_review": 0.01282051282051282,
+            "missed_by_type": {}
+          },
+          "100": {
+            "tp": 57,
+            "fp": 2,
+            "tn": 18,
+            "fn": 0,
+            "review_defect": 0,
+            "review_good": 1,
+            "requested": 78,
+            "defects": 57,
+            "normal": 21,
+            "automatic": 77,
+            "automatic_rate": 0.9871794871794872,
+            "review": 1,
+            "review_rate": 0.01282051282051282,
+            "defect_review_rate": 0.0,
+            "miss_rate_among_automatic_defects": 0.0,
+            "false_positive_rate_among_automatic_normals": 0.1,
+            "auto_false_alarms_per_normal": 0.09523809523809523,
+            "auto_detections_per_defect": 1.0,
+            "cost_per_request_excluding_review": 0.02564102564102564,
+            "missed_by_type": {}
+          }
+        },
+        "latency_ms": {
+          "n": 78,
+          "mean": 174.47702349044192,
+          "p05": 170.58013287605718,
+          "median": 175.4659165162593,
+          "p95": 186.4647105219774
+        }
+      }
+    }
+  ],
+  "location_definition": "One proposed point per alert in input coordinates. A miss earns zero. v2.4 carryovers use the residual maximum. Other v2.4 alerts use the selected region peak. Alternative v2.4 peak counts are provided.",
+  "limitations": "Three post hoc location revisions on a previously inspected benchmark. No changes to image decisions between these revisions. Repeated views are not independent.",
+  "baseline_diagnosis": {
+    "side_miss": {
+      "count": 11,
+      "v24_thread_fraction_min_median_max": [
+        0.2028011725309463,
+        0.45328916611303854,
+        0.7504911853584051
+      ],
+      "under_half_period_support": 7,
+      "no_period_support": 3,
+      "old_context_peak_inside_truth": 5,
+      "thread_only_peak_inside_truth": 4,
+      "old_mask_touch": 11,
+      "old_mask_pixel_recall": 0.18675763684292138,
+      "highest_region_ratio": {
+        "head": 3,
+        "neck": 4,
+        "thread": 4
+      }
+    },
+    "side_wrong": {
+      "count": 1,
+      "v24_thread_fraction_min_median_max": [
+        0.42816083349234185,
+        0.42816083349234185,
+        0.42816083349234185
+      ],
+      "under_half_period_support": 1,
+      "no_period_support": 1,
+      "old_context_peak_inside_truth": 0,
+      "thread_only_peak_inside_truth": 1,
+      "old_mask_touch": 1,
+      "old_mask_pixel_recall": 0.0919931856899489,
+      "highest_region_ratio": {
+        "neck": 1
+      }
+    },
+    "top_wrong": {
+      "count": 2,
+      "v24_thread_fraction_min_median_max": [
+        0.48184654009126393,
+        0.7284018155055797,
+        0.9749570909198955
+      ],
+      "under_half_period_support": 2,
+      "no_period_support": 1,
+      "old_context_peak_inside_truth": 0,
+      "thread_only_peak_inside_truth": 2,
+      "old_mask_touch": 2,
+      "old_mask_pixel_recall": 0.1584149354809188,
+      "highest_region_ratio": {
+        "neck": 1,
+        "tip": 1
+      }
+    },
+    "top_miss": {
+      "count": 7,
+      "v24_thread_fraction_min_median_max": [
+        0.36621977155702506,
+        0.6644722334031113,
+        0.8729912120532616
+      ],
+      "under_half_period_support": 5,
+      "no_period_support": 3,
+      "old_context_peak_inside_truth": 4,
+      "thread_only_peak_inside_truth": 5,
+      "old_mask_touch": 7,
+      "old_mask_pixel_recall": 0.09973097095029756,
+      "highest_region_ratio": {
+        "thread": 6,
+        "neck": 1
+      }
+    }
+  },
+  "baseline_groups": {
+    "miss": 18,
+    "carried": 25,
+    "wrong": 3
+  },
+  "supplement": {
+    "scope": "Six additional synthetic lighting changes to the same screw images after freezing the location rule. No threshold changes. Horizontal x and vertical y run from 0 to 1 inclusive. Clip to 0..255 before truncating to uint8.",
+    "transforms": {
+      "gain_92": "0.92 times input",
+      "gain_108": "1.08 times input",
+      "gamma_0.9": "255 * (input / 255) ** 0.9",
+      "gamma_1.1": "255 * (input / 255) ** 1.1",
+      "reverse": "gain 1.1 - 0.2*x",
+      "diagonal": "gain 0.9 + 0.1*(x + y)"
+    },
+    "views": {
+      "gain_92": {
+        "v2.4": {
+          "tn": 40,
+          "fp": 1,
+          "tp": 93,
+          "manipulated_front": 22,
+          "fn": 26,
+          "scratch_head": 23,
+          "scratch_neck": 23,
+          "thread_side": 10,
+          "thread_top": 15
+        },
+        "v2.5": {
+          "tn": 40,
+          "fp": 1,
+          "tp": 105,
+          "manipulated_front": 22,
+          "fn": 14,
+          "scratch_head": 23,
+          "scratch_neck": 23,
+          "thread_side": 18,
+          "thread_top": 19
+        },
+        "paired": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 93,
+          "fn_to_fn": 14,
+          "fn_to_tp": 12
+        },
+        "vs_original": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 105,
+          "fn_to_fn": 13,
+          "tp_to_fn": 1
+        },
+        "thread": {
+          "defects": 46,
+          "old_alerts": 25,
+          "alerts": 37,
+          "old_located": 17,
+          "located": 29,
+          "lost_locations": 0,
+          "gained_locations": 12
+        },
+        "other_defects": {
+          "defects": 73,
+          "old_alerts": 68,
+          "alerts": 68,
+          "old_located": 51,
+          "located": 51,
+          "lost_locations": 0,
+          "gained_locations": 0
+        }
+      },
+      "gain_108": {
+        "v2.4": {
+          "tn": 41,
+          "tp": 96,
+          "manipulated_front": 22,
+          "fn": 23,
+          "scratch_head": 23,
+          "scratch_neck": 24,
+          "thread_side": 11,
+          "thread_top": 16
+        },
+        "v2.5": {
+          "tn": 41,
+          "tp": 108,
+          "manipulated_front": 22,
+          "fn": 11,
+          "scratch_head": 23,
+          "scratch_neck": 24,
+          "thread_side": 19,
+          "thread_top": 20
+        },
+        "paired": {
+          "tn_to_tn": 41,
+          "tp_to_tp": 96,
+          "fn_to_fn": 11,
+          "fn_to_tp": 12
+        },
+        "vs_original": {
+          "tn_to_tn": 40,
+          "fp_to_tn": 1,
+          "tp_to_tp": 106,
+          "fn_to_fn": 11,
+          "fn_to_tp": 2
+        },
+        "thread": {
+          "defects": 46,
+          "old_alerts": 27,
+          "alerts": 39,
+          "old_located": 19,
+          "located": 31,
+          "lost_locations": 0,
+          "gained_locations": 12
+        },
+        "other_defects": {
+          "defects": 73,
+          "old_alerts": 69,
+          "alerts": 69,
+          "old_located": 51,
+          "located": 51,
+          "lost_locations": 0,
+          "gained_locations": 0
+        }
+      },
+      "gamma_0.9": {
+        "v2.4": {
+          "tn": 41,
+          "tp": 91,
+          "manipulated_front": 22,
+          "fn": 28,
+          "scratch_head": 22,
+          "scratch_neck": 22,
+          "thread_side": 10,
+          "thread_top": 15
+        },
+        "v2.5": {
+          "tn": 41,
+          "tp": 102,
+          "manipulated_front": 22,
+          "fn": 17,
+          "scratch_head": 22,
+          "scratch_neck": 22,
+          "thread_side": 17,
+          "thread_top": 19
+        },
+        "paired": {
+          "tn_to_tn": 41,
+          "tp_to_tp": 91,
+          "fn_to_fn": 17,
+          "fn_to_tp": 11
+        },
+        "vs_original": {
+          "tn_to_tn": 40,
+          "fp_to_tn": 1,
+          "tp_to_tp": 102,
+          "fn_to_fn": 13,
+          "tp_to_fn": 4
+        },
+        "thread": {
+          "defects": 46,
+          "old_alerts": 25,
+          "alerts": 36,
+          "old_located": 18,
+          "located": 29,
+          "lost_locations": 0,
+          "gained_locations": 11
+        },
+        "other_defects": {
+          "defects": 73,
+          "old_alerts": 66,
+          "alerts": 66,
+          "old_located": 47,
+          "located": 47,
+          "lost_locations": 0,
+          "gained_locations": 0
+        }
+      },
+      "gamma_1.1": {
+        "v2.4": {
+          "tn": 40,
+          "fp": 1,
+          "tp": 100,
+          "manipulated_front": 23,
+          "fn": 19,
+          "scratch_head": 23,
+          "scratch_neck": 24,
+          "thread_side": 13,
+          "thread_top": 17
+        },
+        "v2.5": {
+          "tn": 40,
+          "fp": 1,
+          "tp": 110,
+          "manipulated_front": 23,
+          "fn": 9,
+          "scratch_head": 23,
+          "scratch_neck": 24,
+          "thread_side": 20,
+          "thread_top": 20
+        },
+        "paired": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 100,
+          "fn_to_fn": 9,
+          "fn_to_tp": 10
+        },
+        "vs_original": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 106,
+          "fn_to_tp": 4,
+          "fn_to_fn": 9
+        },
+        "thread": {
+          "defects": 46,
+          "old_alerts": 30,
+          "alerts": 40,
+          "old_located": 18,
+          "located": 27,
+          "lost_locations": 0,
+          "gained_locations": 9
+        },
+        "other_defects": {
+          "defects": 73,
+          "old_alerts": 70,
+          "alerts": 70,
+          "old_located": 54,
+          "located": 54,
+          "lost_locations": 0,
+          "gained_locations": 0
+        }
+      },
+      "reverse": {
+        "v2.4": {
+          "tn": 40,
+          "fp": 1,
+          "tp": 95,
+          "manipulated_front": 22,
+          "fn": 24,
+          "scratch_head": 23,
+          "scratch_neck": 23,
+          "thread_side": 11,
+          "thread_top": 16
+        },
+        "v2.5": {
+          "tn": 40,
+          "fp": 1,
+          "tp": 107,
+          "manipulated_front": 22,
+          "fn": 12,
+          "scratch_head": 23,
+          "scratch_neck": 23,
+          "thread_side": 19,
+          "thread_top": 20
+        },
+        "paired": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 95,
+          "fn_to_fn": 12,
+          "fn_to_tp": 12
+        },
+        "vs_original": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 106,
+          "fn_to_fn": 12,
+          "fn_to_tp": 1
+        },
+        "thread": {
+          "defects": 46,
+          "old_alerts": 27,
+          "alerts": 39,
+          "old_located": 16,
+          "located": 27,
+          "lost_locations": 0,
+          "gained_locations": 11
+        },
+        "other_defects": {
+          "defects": 73,
+          "old_alerts": 68,
+          "alerts": 68,
+          "old_located": 50,
+          "located": 50,
+          "lost_locations": 0,
+          "gained_locations": 0
+        }
+      },
+      "diagonal": {
+        "v2.4": {
+          "tn": 40,
+          "fp": 1,
+          "tp": 94,
+          "manipulated_front": 22,
+          "fn": 25,
+          "scratch_head": 23,
+          "scratch_neck": 23,
+          "thread_side": 11,
+          "thread_top": 15
+        },
+        "v2.5": {
+          "tn": 40,
+          "fp": 1,
+          "tp": 106,
+          "manipulated_front": 22,
+          "fn": 13,
+          "scratch_head": 23,
+          "scratch_neck": 23,
+          "thread_side": 19,
+          "thread_top": 19
+        },
+        "paired": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 94,
+          "fn_to_fn": 13,
+          "fn_to_tp": 12
+        },
+        "vs_original": {
+          "tn_to_tn": 40,
+          "fp_to_fp": 1,
+          "tp_to_tp": 106,
+          "fn_to_fn": 13
+        },
+        "thread": {
+          "defects": 46,
+          "old_alerts": 26,
+          "alerts": 38,
+          "old_located": 18,
+          "located": 30,
+          "lost_locations": 0,
+          "gained_locations": 12
+        },
+        "other_defects": {
+          "defects": 73,
+          "old_alerts": 68,
+          "alerts": 68,
+          "old_located": 52,
+          "located": 52,
+          "lost_locations": 0,
+          "gained_locations": 0
+        }
+      }
+    },
+    "sha256": "eb71fe62376326ed22aeaa33414b946af9b96c16d85e722ac0e294e93a3ccb3e"
+  },
+  "remaining_thread_misses": {
+    "thread_side": {
+      "misses": 4,
+      "min_max_score": [
+        2.21185,
+        2.76503
+      ],
+      "unreported_peaks_inside_truth": 3,
+      "alerts_added": 7,
+      "of_which_outside": 1
+    },
+    "thread_top": {
+      "misses": 4,
+      "min_max_score": [
+        2.44224,
+        3.83665
+      ],
+      "unreported_peaks_inside_truth": 1,
+      "alerts_added": 3,
+      "of_which_outside": 1
+    }
+  },
+  "all": {
+    "name": "all",
+    "n": 353,
+    "v2.4": {
+      "scored": {
+        "images": 334,
+        "positive_images": 254,
+        "negative_images": 80,
+        "image": {
+          "auroc": 0.7151082677165355,
+          "fpr_at_95_tpr": 0.5
+        },
+        "pixel": {
+          "auroc": 0.7764455648233365,
+          "fpr_at_95_tpr": 0.7860110005003698,
+          "f1": 0.21133901577573436,
+          "tp": 741253,
+          "fp": 963933,
+          "fn": 4568385,
+          "valid_fraction": 0.4390971422374635,
+          "excluded_defect_pixels": 59373
+        }
+      },
+      "operating": {
+        "10": {
+          "tp": 181,
+          "fp": 3,
+          "tn": 77,
+          "fn": 73,
+          "review_defect": 15,
+          "review_good": 4,
+          "requested": 353,
+          "defects": 269,
+          "normal": 84,
+          "automatic": 334,
+          "automatic_rate": 0.9461756373937678,
+          "review": 19,
+          "review_rate": 0.053824362606232294,
+          "defect_review_rate": 0.055762081784386616,
+          "miss_rate_among_automatic_defects": 0.2874015748031496,
+          "false_positive_rate_among_automatic_normals": 0.0375,
+          "auto_false_alarms_per_normal": 0.03571428571428571,
+          "auto_detections_per_defect": 0.6728624535315985,
+          "cost_per_request_excluding_review": 2.076487252124646,
+          "missed_by_type": {
+            "manipulated_front": 2,
+            "scratch_head": 1,
+            "scratch_neck": 2,
+            "thread_side": 11,
+            "thread_top": 7,
+            "bent": 14,
+            "color": 14,
+            "flip": 2,
+            "scratch": 20
+          }
+        },
+        "100": {
+          "tp": 207,
+          "fp": 11,
+          "tn": 69,
+          "fn": 47,
+          "review_defect": 15,
+          "review_good": 4,
+          "requested": 353,
+          "defects": 269,
+          "normal": 84,
+          "automatic": 334,
+          "automatic_rate": 0.9461756373937678,
+          "review": 19,
+          "review_rate": 0.053824362606232294,
+          "defect_review_rate": 0.055762081784386616,
+          "miss_rate_among_automatic_defects": 0.18503937007874016,
+          "false_positive_rate_among_automatic_normals": 0.1375,
+          "auto_false_alarms_per_normal": 0.13095238095238096,
+          "auto_detections_per_defect": 0.7695167286245354,
+          "cost_per_request_excluding_review": 13.345609065155807,
+          "missed_by_type": {
+            "thread_side": 2,
+            "thread_top": 2,
+            "bent": 11,
+            "color": 13,
+            "flip": 2,
+            "scratch": 17
+          }
+        }
+      },
+      "latency_ms": {
+        "n": 353,
+        "mean": 122.78518009608976,
+        "p05": 36.56241684220731,
+        "median": 144.4162919651717,
+        "p95": 179.17604148387906
+      }
+    },
+    "v2.5": {
+      "scored": {
+        "images": 334,
+        "positive_images": 254,
+        "negative_images": 80,
+        "image": {
+          "auroc": 0.71998031496063,
+          "fpr_at_95_tpr": 0.5
+        },
+        "pixel": {
+          "auroc": 0.776819339749,
+          "fpr_at_95_tpr": 0.783817632765165,
+          "f1": 0.21944548580287607,
+          "tp": 777945,
+          "fp": 1002515,
+          "fn": 4531693,
+          "valid_fraction": 0.4390971422374635,
+          "excluded_defect_pixels": 59373
+        }
+      },
+      "operating": {
+        "10": {
+          "tp": 191,
+          "fp": 3,
+          "tn": 77,
+          "fn": 63,
+          "review_defect": 15,
+          "review_good": 4,
+          "requested": 353,
+          "defects": 269,
+          "normal": 84,
+          "automatic": 334,
+          "automatic_rate": 0.9461756373937678,
+          "review": 19,
+          "review_rate": 0.053824362606232294,
+          "defect_review_rate": 0.055762081784386616,
+          "miss_rate_among_automatic_defects": 0.24803149606299213,
+          "false_positive_rate_among_automatic_normals": 0.0375,
+          "auto_false_alarms_per_normal": 0.03571428571428571,
+          "auto_detections_per_defect": 0.7100371747211895,
+          "cost_per_request_excluding_review": 1.793201133144476,
+          "missed_by_type": {
+            "manipulated_front": 2,
+            "scratch_head": 1,
+            "scratch_neck": 2,
+            "thread_side": 4,
+            "thread_top": 4,
+            "bent": 14,
+            "color": 14,
+            "flip": 2,
+            "scratch": 20
+          }
+        },
+        "100": {
+          "tp": 207,
+          "fp": 11,
+          "tn": 69,
+          "fn": 47,
+          "review_defect": 15,
+          "review_good": 4,
+          "requested": 353,
+          "defects": 269,
+          "normal": 84,
+          "automatic": 334,
+          "automatic_rate": 0.9461756373937678,
+          "review": 19,
+          "review_rate": 0.053824362606232294,
+          "defect_review_rate": 0.055762081784386616,
+          "miss_rate_among_automatic_defects": 0.18503937007874016,
+          "false_positive_rate_among_automatic_normals": 0.1375,
+          "auto_false_alarms_per_normal": 0.13095238095238096,
+          "auto_detections_per_defect": 0.7695167286245354,
+          "cost_per_request_excluding_review": 13.345609065155807,
+          "missed_by_type": {
+            "thread_side": 2,
+            "thread_top": 2,
+            "bent": 11,
+            "color": 13,
+            "flip": 2,
+            "scratch": 17
+          }
+        }
+      },
+      "latency_ms": {
+        "n": 353,
+        "mean": 139.60098368234446,
+        "p05": 36.56241684220731,
+        "median": 173.78258286044002,
+        "p95": 188.84769207797945
+      }
+    },
+    "primary_gate": {
+      "criteria": {
+        "same_reviews": true,
+        "no_new_false_alarms": true,
+        "no_lost_detections": true,
+        "more_detections": true
+      },
+      "met": true
+    },
+    "transitions": {
+      "tn_to_tn": 77,
+      "fp_to_fp": 3,
+      "tp_to_tp": 181,
+      "fn_to_fn": 63,
+      "fn_to_tp": 10,
+      "review_defect_to_review_defect": 15,
+      "review_good_to_review_good": 4
+    }
+  }
+}
