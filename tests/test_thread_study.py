@@ -271,3 +271,18 @@ def test_consensus_uses_part_axis_instead_of_image_axis(angle):
     flank = native(736, 238)
     assert resolve_location(view, old, center, flank, 1.5, LIMITS) == (center, "adjacent")
     assert resolve_location(view, old, center, native(575, 177), 4.0, LIMITS) == (old, "retained")
+
+
+def test_anchor_cannot_leave_thread_support():
+    from manufacturing_vision_studio.experimental.thread_features import supported
+
+    assert not supported(0, 0)
+    assert not supported(1023, 383)
+    # Coarse grid includes both the smooth shank and outside of the silhouette.
+    assert not supported(X0 + 40, 192)
+    assert not supported(640, 108)
+    assert supported(640, 192)
+    assert supported(740, 156)
+    for row in range(0, H, 3):
+        for col in range(0, W, 3):
+            assert supported(X0 + STEP * col, Y0 + STEP * row) == SUPPORT[row, col]

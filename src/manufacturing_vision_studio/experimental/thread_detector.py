@@ -26,7 +26,7 @@ from .scratch_features import STEP as CONTEXT_STEP
 from .screw_frame import ScrewFrame
 from .sensitivity import MODES, change
 from .thread_development import aligned
-from .thread_features import CYCLE, ThreadBank
+from .thread_features import CYCLE, ThreadBank, supported
 
 SELECTED = "area"
 Point = tuple[int, int]
@@ -137,13 +137,17 @@ class ThreadDetector:
         images = [aligned(_image(adapter, s), base.light, cfg).image for s in split.reference]
         return cls(base, ThreadBank.fit(images))
 
-    def thread_anchor(self, view: ScrewFrame) -> Point:
+    def thread_anchor(self, view: ScrewFrame) -> Point | None:
         """Unproject the peak patch center within the v2.4 thread comparison."""
         evidence = self.base.bank.evidence(view, CONTEXT_MODE)
         active = evidence.regions == 3
         if not active.any() or evidence.grid[active].max() <= 0:
             raise reject("Missing thread anchor")
         row, col = maximum(np.where(active, evidence.grid, -1))
+        # The broader v2.4 window can include smooth shank or background.
+        # Never use such a center to replace an existing point.
+        if not supported(col * CONTEXT_STEP, row * CONTEXT_STEP):
+            return None
         x, y = cv.invertAffineTransform(view.transform) @ [
             col * CONTEXT_STEP,
             row * CONTEXT_STEP,
@@ -271,10 +275,11 @@ class ThreadDetector:
                     and signal.score > limits.typical
                 ):
                     anchor = self.thread_anchor(view)
-                    phase = maximum(np.where(p.valid, response, 0))
-                    point, source = resolve_location(
-                        view, prior, anchor, phase, signal.score, limits
-                    )
+                    if anchor is not None:
+                        phase = maximum(np.where(p.valid, response, 0))
+                        point, source = resolve_location(
+                            view, prior, anchor, phase, signal.score, limits
+                        )
             outcome = Outcome(updated, old.outcome.attempt, 1000 * (perf_counter() - start))
             return Comparison(old, outcome, prior, point, signal.score, source)
         except UnsafeInputError as exc:

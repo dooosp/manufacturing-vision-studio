@@ -29,6 +29,12 @@ SUPPORT = (
 CORE = (slice(25, 87), slice(55, 211))
 
 
+def supported(x: int, y: int) -> bool:
+    """A point in the aligned canvas must also belong to the finer thread grid."""
+    row, col = (y - Y0) // STEP, (x - X0) // STEP
+    return 0 <= row < H and 0 <= col < W and bool(SUPPORT[row, col])
+
+
 @lru_cache(maxsize=1)
 def _harmonic() -> np.ndarray:
     # Coarse phase from the dark groove, accounting for the flank inclination.
