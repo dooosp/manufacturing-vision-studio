@@ -99,9 +99,9 @@ def _evaluate_mvtec() -> None:
     if experimental:
         parser.add_argument(
             "--candidate",
-            choices=["v2.1", "v2.2", "v2.3"],
+            choices=["v2.1", "v2.2", "v2.3", "v2.4"],
             default="v2.1",
-            help="Compare v2.2 regions to v2.1, or v2.3 scratches to v2.2",
+            help="Compare each version to its predecessor, including v2.4 lighting controls",
         )
         parser.add_argument("--phase", choices=["development", "regression"], required=True)
     else:
@@ -135,7 +135,11 @@ def _evaluate_mvtec() -> None:
         if experimental:
             from .experimental.benchmark import experiment
 
-            if args.candidate == "v2.3":
+            if args.candidate == "v2.4":
+                from .experimental.context_study import study as context_study
+
+                report = context_study(adapter, args.categories, args.phase)
+            elif args.candidate == "v2.3":
                 from .experimental.scratch_study import study as scratch_study
 
                 report = scratch_study(adapter, args.categories, args.phase)
