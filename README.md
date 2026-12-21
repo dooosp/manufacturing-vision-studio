@@ -13,12 +13,12 @@ explicit human disposition.
 
 ## When is a visual inspection reliable enough to automate?
 
-On the same [353 MVTec AD images](docs/evaluation/results/vision-scratches.json),
-v2.2 and v2.3 each made 334 automatic decisions. Checking surface streaks
-and brightness recovered 32 head and neck scratches. Screw detections rose
-from **44 to 76 of 119** with one false alarm in 41 good screws. Both
-versions flagged 19 good screws when I darkened the images by 10%.
-The [scratch study](#head-and-neck-scratches) remains an offline experiment.
+On the same [353 MVTec AD images](docs/evaluation/results/vision-lighting.json),
+v2.3 and v2.4 each made 334 automatic decisions. Screw detections rose
+from **76 to 96 of 119**, with one false alarm in 41 good screws. Only
+15 of the 20 new alerts peaked inside the annotated defect. Dimming the
+images by 10% produced 19 false alarms in v2.3 and zero in v2.4.
+The [lighting study](#lighting-and-regional-inspection) remains offline.
 
 ## How the demo records evidence
 
@@ -354,6 +354,117 @@ uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.3 --phase regression
   --categories screw metal_nut grid --output "$OUT/regression23.json" \
   --acknowledge-noncommercial-license
 uv run --frozen python scripts/scratch_stress.py "$DATA" --acknowledge-noncommercial-license
+```
+
+## Lighting and regional inspection
+
+### Where the 43 misses came from
+
+I traced v2.3 decisions to aligned regions and checked the response peaks
+against annotations after inference. All 43 misses had some overlap
+between an anomaly mask and the defect. Only 27 had the strongest signal
+inside the defect, using the scratch peak for head and neck and the
+residual peak for the other regions.
+
+| Defect | Missed by v2.3 | Median score / cutoff | Additional image alerts | New peaks on target |
+| --- | ---: | ---: | ---: | ---: |
+| Head scratch | 7 | 90% | 6 | 5 |
+| Neck scratch | 10 | 91% | 8 | 7 |
+| Thread side | 12 | 79% | 1 | 0 |
+| Thread top | 9 | 71% | 2 | 0 |
+| Tip deformation | 5 | 95% | 3 | 3 |
+
+The earlier periodic check required a neighboring turn on each side.
+For 15 of the 21 thread misses, less than half the annotated area was
+inside that comparison window. Eight had no overlap with it. Other
+features still covered most of the metal. The previous tip envelope
+excluded 702 of 15,851 defect pixels on the five missed tips.
+
+### Changes and controls
+
+I estimated brightness and a background gradient from four corners.
+A dimmed normal development image moved the apparent screw head by
+about 29 pixels. I now compare the two endpoint positions before
+combining evidence, and repeat registration at normalized brightness
+when the displacement exceeds eight pixels.
+
+On the head and neck I pooled sustained streaks over neighboring patches.
+The thread and tip check compares tone, local relief and silhouette
+against patches from normal screws, including the first and last turns.
+The reference pool has 96 examples and 32 scale anchors. Four grouped
+folds on 96 development sources favored the wider window. It flagged
+253 of 384 simulated defects in the intended region and raised six
+alarms in 288 normal or perturbed controls. The narrow window found
+247 and raised ten. Each region must exceed its own normal maximum
+across development controls and 96 additional calibration views to add
+an alert. The legacy threshold stays fixed.
+
+### Regression results
+
+| Primary decision | v2.3 | v2.4 |
+| --- | ---: | ---: |
+| Defective screws flagged / 119 | 76 | 96 |
+| Missed screw defects | 43 | 23 |
+| False alarms / 41 good screws | 1 | 1 |
+| Decisions / 160 screws | 160 | 160 |
+| Screw pixel F1 on common support | 0.293 | 0.420 |
+| Decisions across three categories / 353 | 334 | 334 |
+
+All 76 earlier detections and the same 19 review decisions were retained.
+The additional check peaked inside the annotation on **15 of 20** new
+alerts. The three new thread alerts peaked elsewhere. Eighteen of the 23
+remaining misses were thread defects. The image-level gain overstates
+the improvement in pinpointing the damaged area.
+
+### Lighting sensitivity on the same 160 screws
+
+Each cell lists defects flagged out of 119 and false alarms out of 41.
+All 160 images received an automatic decision in every v2.4 condition.
+v2.3 sent two gradient images to review.
+
+| Input | v2.3 hits / false alarms | v2.4 hits / false alarms |
+| --- | ---: | ---: |
+| Original | 76 / 1 | 96 / 1 |
+| 85% brightness | 81 / 26 | 95 / 1 |
+| 90% | 68 / 19 | 94 / 0 |
+| 95% | 68 / 15 | 94 / 1 |
+| 105% | 78 / 0 | 96 / 0 |
+| 110% | 87 / 0 | 95 / 0 |
+| 115% | 90 / 1 | 93 / 1 |
+| Horizontal gradient | 73 / 4 | 96 / 1 |
+| Rotation by 5 degrees | 75 / 0 | 95 / 0 |
+| Horizontal glare | 76 / 1 | 96 / 1 |
+| Vertical glare | 75 / 1 | 98 / 0 |
+| Shifted glare | 76 / 0 | 97 / 1 |
+
+The first pass at `bbdc58b` raised six false alarms on horizontal glare.
+After observing this failure, I introduced a separate correction for
+a broad bright band, keeping every decision threshold fixed. The repeated
+horizontal trial had one false alarm. I also tried vertical and shifted
+bands. The shifted band produced one false alarm in v2.4 and none in
+v2.3. Up to three originally detected defects were lost in individual
+perturbations, even when overall counts looked stable.
+
+The three categories reuse earlier test data. I inspected earlier misses
+before designing the new features. These repeated views do not establish
+performance on an independent lot or camera. The default case workflow
+still uses the project’s synthetic demo.
+
+[Aggregate measurements and limitations](docs/evaluation/results/vision-lighting.json)
+use [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad),
+© 2019 MVTec Software GmbH, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Bergmann et al., CVPR 2019. See the [data policy](THIRD_PARTY_DATA.md).
+After accepting those terms, use a separate external dataset and new
+output filenames outside the repository.
+
+```sh
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.4 --phase development \
+  --categories screw --output "$OUT/dev24.json" --acknowledge-noncommercial-license
+uv run --frozen mvs-mvtec experiment "$DATA" --candidate v2.4 --phase regression \
+  --categories screw metal_nut grid --output "$OUT/regression24.json" \
+  --acknowledge-noncommercial-license
+uv run --frozen python scripts/lighting_stress.py "$DATA" --workers 4 \
+  --acknowledge-noncommercial-license
 ```
 
 ## Readiness language
