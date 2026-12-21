@@ -13,14 +13,16 @@ explicit human disposition.
 
 ## When is a visual inspection reliable enough to automate?
 
-On the same [353 MVTec AD images](docs/evaluation/results/vision-relief.json),
-v2.5 and v2.6 both made 334 automatic decisions. I checked missing
-thread material and fading groove contrast. Detections rose from
-**38 to 43 of 46** damaged threads. A single proposed point was
-inside the annotation in **38 cases**, up from 29. Both versions
-flagged the same one of 41 good screws. I revised the location rule
-on this benchmark. A different camera exposed the limits of direct
-transfer in the [offline study](#relief-and-camera-transfer).
+On 1,000 upright [M2 camera photographs](#upright-m2-camera-study),
+I compared decisions on each screw. **Detections rose from 295 to 357
+of 500 defects. False alarms fell from 24 to 8 of 500 good screws.**
+Both models sent the same one image to review. The new model still
+passed 142 defective screws. I used these test errors to guide the design.
+
+The separate [MVTec AD study](#relief-and-camera-transfer) retained
+334 automatic decisions across 353 images. It found 43 of 46 damaged
+threads and placed a single point inside 38 annotations. Only this
+dataset supports a location check.
 
 ## How the demo records evidence
 
@@ -722,6 +724,132 @@ Prastio and Indrawan (2026), [M2 screw defect detection dataset, V2](https://doi
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Changes consist of local processing, simulated perturbations and
 aggregate reporting. Neither dataset is bundled.
+
+## Upright M2 camera study
+
+### Vision v2.7 · Finding defects without deferring more images
+
+The [paired results](docs/evaluation/results/vision-m2.json) cover the
+publisher's BODY V2 test split. M2 supplies one label per photograph.
+The original MVTec route still declines upright M2 frames. These two
+M2 classifiers are separate, supervised offline experiments.
+
+| Same 1,000 original photographs | v2.6 | v2.7 |
+| --- | ---: | ---: |
+| Automatic decisions | 999 | 999 |
+| Detected / 500 defective | 295 (59.0%) | 357 (71.4%) |
+| Defects passed as normal | 204 | 142 |
+| Defects referred for review | 1 | 1 |
+| False alarms / 500 good | 24 (4.8%) | 8 (1.6%) |
+| Good screws correctly passed | 476 | 492 |
+
+**What changed for individual screws?** I recovered 76 misses and lost
+14 prior detections. I cleared 19 false alarms and introduced three.
+The one review stayed in review. Eight other frames lacked a reliable
+new measurement and kept the original model's decision.
+
+### Why changing sensitivity was insufficient
+
+The previous model used a 152-row shaft crop and a 29-pixel central
+strip. Of 204 misses, 135 received at most 40% defect votes. Reducing
+the strict cutoff from 60% to 50% recovered only 32 and added 18 false
+alarms. Raising it to 65% reduced false alarms to 15 but cut hits to 273.
+
+I measured how far the original 80 contour features fell outside the
+1st to 99th percentile of fitting controls. More than four features
+were extreme in 290/295 hits, 96/204 misses, 23/24 false alarms and
+154/476 correct passes. Replacing the two sides and centerline features
+with fitting-normal medians removed every false alarm but also lost 176
+true detections. The model gave similar weight to irregular silhouettes
+on good and defective screws.
+
+### Measurement and controls
+
+1. I check the camera roll against six profiles of a fixed fixture. A
+   consistent edge allows a small rotation correction. Only image
+   coordinates are corrected. The classification vector excludes fixture
+   levels, roll estimates, filenames and camera metadata.
+2. I estimate the shaft axis and common thread pitch. I compare opposing
+   edges and centerline against repeated turns, sample local groove
+   directions and measure the tip and the shoulders where the shaft
+   meets the head. Replacing shoulder measurements with fitting-normal
+   medians alone cancelled **52 of 76 recoveries**. This tests model
+   dependence. M2 has no masks to confirm the physical defect site.
+3. I preserve the v2.6 split by original RGB digest, sampling every fifth
+   sorted digest per class for development controls. There were no exact
+   pixel duplicates across 3,000 images. Physical part IDs were unavailable.
+   The 1,600 fitting originals and 400 controls stay disjoint across all
+   nine views. These include contrast, gamma, two light levels, two blur
+   strengths, horizontal motion and sharpening, plus the original.
+4. I compared candidate feature sets and view combinations within Train.
+   Among four final training combinations, I scored the number of defects
+   detected in every control view minus five times the number of good
+   originals ever flagged. Nine views scored highest. The selected forest
+   used 14,373 measurable fitting views. On 200 good controls I limited
+   alerts to 18 of 1,800 views and four distinct originals, with a majority
+   floor. **More than 89 of 160 votes** were required. The observed counts
+   were 14 alerts on three originals. Those controls also informed model
+   selection and cannot estimate performance on a new camera.
+
+### Changes in the camera conditions
+
+On the original and the first 12 simulations, the new model detected
+more defects and flagged fewer good screws in each paired comparison.
+It found 308 defects in all 13 views, up from 241. At least one false
+alarm occurred on 29 distinct good screws, down from 66. Views share
+the same originals. I never count them as independent photographs.
+
+| Supplementary simulation | v2.6 hits / false alarms | v2.7 hits / false alarms |
+| --- | ---: | ---: |
+| 90% light and 1.2 px Gaussian blur | 298 / 15 | 354 / 6 |
+| 110% light and 5 px horizontal blur | 264 / 2 | 327 / 3 |
+| +3° roll and gamma 1.05 | 271 / 41 | 357 / 12 |
+| Warm color balance and JPEG quality 70 | 290 / 22 | 353 / 8 |
+| −4° roll and 0.8 px Gaussian blur | 423 / 212 | 358 / 7 |
+| +2.5° roll and warm JPEG | 263 / 23 | 361 / 9 |
+
+The first three-degree probe caused 183 false alarms before I added
+the fixture check. I then tested two other rolls. With higher brightness
+and horizontal motion, false alarms increased from two to three. Under −4° roll and blur,
+detections fell from 423 to 358 while false alarms fell from 212 to
+seven. Both metrics improved in 16 of the 18 simulations. The
+aggregate includes the earlier failure and every final condition.
+
+I also refitted both versions within Train only. I split actual photographs
+by the fraction of red-channel pixels at or above 250 in an upper reference
+area. I used 952 photos at or below 95% for fitting and calibration, then
+checked the other 1,048. Hits rose from 581 to 603 of 707 defects, and
+false alerts fell from four to zero of 341 good screws. This split uses
+a brightness proxy. Exposure settings were unknown. These counts belong
+to a separate experiment and never enter the publisher-test totals.
+
+**Limits.** Test failures informed feature design and roll handling.
+All simulated changes reuse known images. A new acquisition session with
+identified parts and independent annotations is still needed. High
+automatic coverage does not establish production readiness.
+
+### Reproduce v2.7
+
+Keep the publisher's files outside this repository. Set BODY to the
+directory containing Train and Test and OUT to an external output folder.
+
+```sh
+uv sync --locked --all-groups
+uv run --frozen python scripts/m2_transfer_study.py "$BODY" --workers 4 --extended > "$OUT/m2.json"
+uv run pytest tests/test_m2_body.py tests/test_m2_transfer.py
+```
+
+The command outputs aggregate counts. It does not save pictures, per-frame
+scores or fitted weights. The optional extended run includes six mixed
+conditions, the Train-only brightness split and feature substitutions.
+
+Prastio and Indrawan (2026), [M2 screw defect detection dataset, V2](https://doi.org/10.17632/2y6mcsyrpy.2),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes include
+local processing, supervised learning, simulated changes and aggregation.
+The [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad)
+replay uses the existing v2.6 protocol, © 2019 MVTec Software GmbH,
+Bergmann et al., CVPR 2019,
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 ## Readiness language
 

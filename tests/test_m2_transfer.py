@@ -207,3 +207,45 @@ def test_roll_estimate_ignores_missing_or_conflicting_edges_and_the_part(degrees
     gray[825:1020, 110:179] = 245
     gray[1010:, 110:179] = 35
     assert m.fixture_angle(gray) == 0.0
+
+
+def test_published_pairings_reconcile_with_both_frozen_benchmarks():
+    from pathlib import Path
+
+    path = Path("docs/evaluation/results")
+    previous = json.loads((path / "vision-relief.json").read_text(encoding="utf-8"))
+    public = json.loads((path / "vision-m2.json").read_text(encoding="utf-8"))
+    study = public["m2"]
+    originals = study["conditions"]["original"]
+    assert originals["v26"] == previous["m2"]["publisher_test"]
+    assert [originals[k] for k in ("recovered", "lost", "corrected", "introduced")] == [
+        76,
+        14,
+        19,
+        3,
+    ]
+    assert study["overlap_pixels_exact"] == 0
+    assert study["development"]["fit_originals"] == 1600
+    assert study["development"]["calibration_originals"] == 400
+    assert study["development"]["normals_alerted_at_least_once"] <= 4
+    for key, old in previous["m2"]["probes"].items():
+        assert study["conditions"][key]["v26"] == old
+    extra = study["follow_up"]
+    assert set(study["conditions"]) == set(m.ALL_VIEWS)
+    assert set(extra["mixed"]) == set(m.MIXED)
+    for name, row in {**study["conditions"], **extra["mixed"]}.items():
+        first, second = row["v26"], row["v27"]
+        for c in (first, second):
+            assert c["tp"] + c["fn"] + c["review_ng"] == c["fp"] + c["tn"] + c["review_ok"] == 500
+            assert c["automatic"] == 999 and c["review_ng"] == 1
+        assert second["tp"] - first["tp"] == row["recovered"] - row["lost"]
+        assert second["fp"] - first["fp"] == row["introduced"] - row["corrected"]
+        if name in m.ALL_VIEWS:
+            assert second["tp"] > first["tp"] and second["fp"] < first["fp"]
+    assert sum(extra["feature_probes"]["recovered_by_old_score_band"]) == originals["recovered"]
+    replay = public["mvtec_replay"]
+    assert replay["all"] == previous["all"]["v2.6"]["operating"]["10"]
+    screw = next(r for r in previous["categories"] if r["name"] == "screw")
+    assert replay["screw"] == screw["v2.6"]["operating"]["10"]
+    thread = screw["locations"]["thread_all"]["counts"]
+    assert all(thread[k] == v for k, v in replay["thread"].items())
