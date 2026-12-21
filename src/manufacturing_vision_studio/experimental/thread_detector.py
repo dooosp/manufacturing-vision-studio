@@ -26,7 +26,7 @@ from .scratch_features import STEP as CONTEXT_STEP
 from .screw_frame import ScrewFrame
 from .sensitivity import MODES, change
 from .thread_development import aligned
-from .thread_features import CYCLE, ThreadBank, supported
+from .thread_features import CYCLE, ThreadBank, anchor_supported
 
 SELECTED = "area"
 Point = tuple[int, int]
@@ -146,7 +146,7 @@ class ThreadDetector:
         row, col = maximum(np.where(active, evidence.grid, -1))
         # The broader v2.4 window can include smooth shank or background.
         # Never use such a center to replace an existing point.
-        if not supported(col * CONTEXT_STEP, row * CONTEXT_STEP):
+        if not anchor_supported(col * CONTEXT_STEP, row * CONTEXT_STEP):
             return None
         x, y = cv.invertAffineTransform(view.transform) @ [
             col * CONTEXT_STEP,

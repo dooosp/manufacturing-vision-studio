@@ -286,3 +286,17 @@ def test_anchor_cannot_leave_thread_support():
     for row in range(0, H, 3):
         for col in range(0, W, 3):
             assert supported(X0 + STEP * col, Y0 + STEP * row) == SUPPORT[row, col]
+
+
+def test_repointing_needs_a_complete_area_window_even_at_taper():
+    from manufacturing_vision_studio.experimental.thread_features import (
+        AREA_SIZE,
+        anchor_supported,
+    )
+
+    assert not anchor_supported(-1, -1)
+    assert not anchor_supported(2048, 384)
+    half = AREA_SIZE // 2
+    for r, c in np.argwhere(SUPPORT):
+        full = SUPPORT[r - half : r + half + 1, c - half : c + half + 1]
+        assert anchor_supported(X0 + c * STEP, Y0 + r * STEP) == full.all()

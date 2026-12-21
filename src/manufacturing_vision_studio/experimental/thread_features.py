@@ -26,6 +26,10 @@ SUPPORT = (
     & (AXIAL <= LEFT + 810)
     & (np.interp(AXIAL, [750, 850], [78, 56]) >= RADIAL)
 )
+AREA_SIZE = 13
+# At a silhouette boundary a valid center can still pool non-thread material.
+# This stricter domain only governs relocation, leaving partial turns detectable.
+ANCHOR_SUPPORT = cv.erode(SUPPORT.astype(np.uint8), np.ones((AREA_SIZE, AREA_SIZE), np.uint8))
 CORE = (slice(25, 87), slice(55, 211))
 
 
@@ -33,6 +37,11 @@ def supported(x: int, y: int) -> bool:
     """A point in the aligned canvas must also belong to the finer thread grid."""
     row, col = (y - Y0) // STEP, (x - X0) // STEP
     return 0 <= row < H and 0 <= col < W and bool(SUPPORT[row, col])
+
+
+def anchor_supported(x: int, y: int) -> bool:
+    """Require the entire area pooling window around a replacement center."""
+    return supported(x, y) and bool(ANCHOR_SUPPORT[(y - Y0) // STEP, (x - X0) // STEP])
 
 
 @lru_cache(maxsize=1)
@@ -165,7 +174,7 @@ class ThreadBank:
         joint = np.sqrt((phase + 0.5) * (repeat + 0.5)) - 0.5
         result = {}
         local = joint / self.envelope
-        area = np.sqrt(np.maximum(cv.blur(local**2, (13, 13)), 0) * local)
+        area = np.sqrt(np.maximum(cv.blur(local**2, (AREA_SIZE, AREA_SIZE)), 0) * local)
         for name, value in zip(MODES, (phase, repeat, joint, local, area), strict=True):
             grid = np.where(SUPPORT, cv.GaussianBlur(value, (9, 9), 2), 0).astype(np.float32)
             if not np.isfinite(grid).all():
